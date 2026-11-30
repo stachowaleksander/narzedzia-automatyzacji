@@ -20,6 +20,6 @@ Zrozumienie koncepcji *Docs-as-Code*: generowanie dokumentacji PDF na serwerze C
 
 - Kompilację uruchamia polecenie `cd szablon_sprawozdania && latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex`.
 - Parametr `retention-days: 30` dodaje się w sekcji `with:` akcji `actions/upload-artifact@v4`.
-- Pełne wyjaśnienie działania tego potoku znajduje się w Rozdziale 3 przewodnika.
+- Pełne wyjaśnienie działania tego potoku znajduje się w Rozdziale 4 przewodnika.
 
 </details>

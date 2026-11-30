@@ -4,7 +4,7 @@
 Przełożenie zdobytej wiedzy na inną technologię CI/CD i porównanie podejść różnych dostawców (GitHub / Forgejo vs GitLab / Bitbucket / Woodpecker / Jenkins / Cloudflare).
 
 ## Wymagania
-1. Wybierz **jedną** z alternatywnych platform opisanych w Rozdziale 4 przewodnika (inną niż ta, na której uruchamiałeś zadania 05–09):
+1. Wybierz **jedną** z alternatywnych platform opisanych w Rozdziale 1 przewodnika (inną niż ta, na której uruchamiałeś zadania 05–09):
    - **GitLab CI/CD** (`.gitlab-ci.yml`),
    - **Woodpecker CI** (`.woodpecker.yml`),
    - **Bitbucket Pipelines** (`bitbucket-pipelines.yml`),
@@ -21,6 +21,6 @@ Przełożenie zdobytej wiedzy na inną technologię CI/CD i porównanie podejś�
 <summary>Podpowiedzi (kliknij, aby rozwinąć)</summary>
 
 - Składnię YAML możesz szybko zweryfikować lokalnie np. przez `python3 -c "import yaml; yaml.safe_load(open('.gitlab-ci.yml'))"`.
-- W Rozdziale 4 przewodnika znajdziesz gotowe przykłady bazowe dla każdej z wymienionych platform — dostosuj ścieżki i dodaj brakujące kroki.
+- W Rozdziale 1 przewodnika znajdziesz gotowe przykłady bazowe dla każdej z wymienionych platform — dostosuj ścieżki i dodaj brakujące kroki.
 
 </details>

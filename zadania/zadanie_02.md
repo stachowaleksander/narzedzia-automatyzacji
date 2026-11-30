@@ -23,6 +23,6 @@ Zautomatyzowanie lokalnej kontroli jakości, zanim kod w ogóle trafi do histori
 - Najprostszy sposób na wersjonowanie hooków w projekcie to polecenie:
   `git config core.hooksPath scripts/hooks`
 - Pamiętaj o nadaniu uprawnień wykonywania: `chmod +x scripts/hooks/commit-msg`.
-- Wzór wyrażenia regularnego znajdziesz w Rozdziale 1 przewodnika.
+- Wzór wyrażenia regularnego znajdziesz w Rozdziale 2 przewodnika.
 
 </details>

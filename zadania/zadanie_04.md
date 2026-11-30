@@ -21,6 +21,6 @@ W katalogu `projekty_startowe/py_walidator/` znajdują się pliki `src/py_walida
 
 - Pamiętaj o zaktualizowaniu istniejącego testu `test_valid_password()`, jeśli dodasz wymóg znaku specjalnego (np. `"Merito2026!"`).
 - W skrypcie `check.sh` użyj `cd "$(dirname "$0")"`, aby skrypt działał z dowolnego katalogu.
-- Gotowy wzór skryptu `check.sh` z omówieniem flag `set -euo pipefail` znajduje się w Rozdziale 2 przewodnika.
+- Gotowy wzór skryptu `check.sh` z omówieniem flag `set -euo pipefail` znajduje się w Rozdziale 3 przewodnika.
 
 </details>

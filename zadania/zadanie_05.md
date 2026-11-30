@@ -22,6 +22,6 @@ Przeniesienie weryfikacji z Zadań 03 i 04 na serwer CI, aby każdy `push` oraz 
 <summary>Podpowiedzi (kliknij, aby rozwinąć)</summary>
 
 - Możesz ustawić `defaults.run.working-directory: projekty_startowe/py_walidator`, aby nie powtarzać długich ścieżek w każdym kroku.
-- Szczegółowy przykład `ci.yml` z omówieniem każdej sekcji znajdziesz w Rozdziale 4 przewodnika.
+- Szczegółowy przykład `ci.yml` z omówieniem każdej sekcji znajdziesz w Rozdziale 1 przewodnika.
 
 </details>

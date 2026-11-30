@@ -18,7 +18,7 @@ Zamknięcie aplikacji oraz jej budowania w kontenerze Docker (niezależność od
 <details>
 <summary>Podpowiedzi (kliknij, aby rozwinąć)</summary>
 
-- Kompletny wzór wieloetapowego `Dockerfile` dla Pythona z wyjaśnieniem każdej linii znajduje się w Rozdziale 2 przewodnika.
+- Kompletny wzór wieloetapowego `Dockerfile` dla Pythona z wyjaśnieniem każdej linii znajduje się w Rozdziale 3 przewodnika.
 - Jeśli korzystasz z własnego runnera Forgejo bez demona Docker (DinD), przetestuj obraz lokalnie i dołącz wynik do sprawozdania.
 
 </details>

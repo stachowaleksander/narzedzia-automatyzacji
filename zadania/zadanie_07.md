@@ -23,6 +23,6 @@ Rozbuduj zadanie `lint-and-test-python` z pliku `.github/workflows/ci.yml` (Zada
     cache: 'pip'
     cache-dependency-path: projekty_startowe/py_walidator/requirements.txt
   ```
-- Przykład konfiguracji `strategy.matrix` znajduje się w Rozdziale 3 przewodnika.
+- Przykład konfiguracji `strategy.matrix` znajduje się w Rozdziale 4 przewodnika.
 
 </details>

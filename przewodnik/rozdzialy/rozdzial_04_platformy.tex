@@ -1,10 +1,15 @@
 \chapter{Przegląd najpopularniejszych platform CI/CD}
 
-W praktyce inżynierskiej rzadko wybieramy platformę CI/CD od zera --- zazwyczaj dołączamy do istniejącego ekosystemu firmy lub projektu. Choć składnia plików konfiguracyjnych różni się między dostawcami, fundamenty (wyzwalacze, runnery, kroki, cache, artefakty) pozostają takie same. Poniżej omówiono siedem najpopularniejszych platform wraz z teorią ich działania, wyjaśnieniem kluczowych dyrektyw oraz przykładami dopasowanymi wprost do projektu \texttt{py\_walidator} i dokumentacji \LaTeX{}.
+Zanim zagłębimy się w szczegóły Gita, pakowania w Pythonie i budowy własnych potoków, warto poznać krajobraz narzędzi, z którymi spotkasz się w projektach komercyjnych i open-source. Choć składnia plików konfiguracyjnych różni się między dostawcami, fundamenty (wyzwalacze, runnery, kroki, cache, artefakty) pozostają takie same. Poniżej omówiono siedem najpopularniejszych platform --- ich architekturę, plusy i minusy oraz przykłady dopasowane wprost do projektu \texttt{py\_walidator} i dokumentacji \LaTeX{}.
 
 \section{GitHub Actions (Zadania 05, 07, 08)}
 
-\textbf{Co to jest i jak działa?} GitHub Actions to platforma oparta na zdarzeniach (\textit{event-driven}). Pliki YAML w katalogu \texttt{.github/workflows/} definiują potoki złożone z zadań (\texttt{jobs}), które domyślnie startują równolegle na świeżych maszynach wirtualnych w chmurze (\texttt{ubuntu-latest}). Największą siłą platformy jest rynek gotowych akcji (\texttt{uses: ...}).
+\textbf{Co to jest i jak działa?} GitHub Actions to platforma oparta na zdarzeniach (\textit{event-driven}). Pliki YAML w katalogu \texttt{.github/workflows/} definiują potoki złożone z zadań (\texttt{jobs}), które domyślnie startują równolegle na świeżych maszynach wirtualnych w chmurze (\texttt{ubuntu-latest}).
+
+\begin{itemize}[leftmargin=1.5cm]
+    \item \textbf{Plusy:} największy na rynku katalog gotowych akcji (\textit{Marketplace}), świetna dokumentacja, darmowe minuty dla kont prywatnych i nieograniczone dla repozytoriów publicznych, łatwe macierze budowania.
+    \item \textbf{Minusy:} ścisłe powiązanie z ekosystemem GitHuba (część akcji nie zadziała poza nim bez zmian), brak wbudowanego lokalnego uruchamiania bez zewnętrznych narzędzi (np. \texttt{act}), koszty przy dużych prywatnych zespołach.
+\end{itemize}
 
 \begin{lstlisting}[caption={Kompletny \texttt{.github/workflows/ci.yml} pod Zadania 05, 07 i 08}]
 name: CI projektu Python
@@ -50,25 +55,25 @@ jobs:
           docker run --rm py-walidator:ci Merito2026!
 \end{lstlisting}
 
-\textbf{Co robią kluczowe elementy?}
-\begin{itemize}[leftmargin=1.5cm]
-    \item \texttt{permissions: contents: read} --- ogranicza uprawnienia tokena CI wyłącznie do odczytu kodu (dobra praktyka bezpieczeństwa).
-    \item \texttt{strategy.matrix} --- uruchamia testy równolegle na Pythonie 3.11 i 3.12, a \texttt{cache: "pip"} przyspiesza kolejne uruchomienia.
-    \item \texttt{docker-build-test} --- niezależny job budujący kontener z Zadania 08 i weryfikujący działanie CLI \texttt{py-walidator} wewnątrz kontenera.
-\end{itemize}
+\textbf{Co robią kluczowe elementy?} \texttt{permissions: contents: read} ogranicza uprawnienia tokena do odczytu; \texttt{strategy.matrix} uruchamia testy równolegle na Pythonie 3.11 i 3.12 z pamięcią podręczną \texttt{pip}; \texttt{docker-build-test} buduje kontener z Zadania 08 i sprawdza działanie CLI \texttt{py-walidator}.
 
 \section{Forgejo / Codeberg Actions (oraz Gitea Actions)}
 
-\textbf{Co to jest i jak działa?} \textbf{Forgejo} (na którym działa m.in. serwis \textbf{Codeberg}) oraz jego protoplasta \textbf{Gitea} oferują system \textit{Actions} zaprojektowany jako otwarty odpowiednik GitHub Actions. Pliki konfiguracyjne mogą leżeć zarówno w \texttt{.forgejo/workflows/}, jak i w \texttt{.github/workflows/} --- dzięki temu ten sam kod działa bez zmian na obu platformach.
+\textbf{Co to jest i jak działa?} \textbf{Forgejo} (na którym działa m.in. serwis \textbf{Codeberg}) oraz jego protoplasta \textbf{Gitea} oferują system \textit{Actions} zaprojektowany jako otwarty odpowiednik GitHub Actions. Pliki konfiguracyjne mogą leżeć zarówno w \texttt{.forgejo/workflows/}, jak i w \texttt{.github/workflows/} --- dzięki temu ten sam kod działa na obu platformach.
 
 \begin{itemize}[leftmargin=1.5cm]
-    \item \textbf{Różnice względem GitHuba:} na prywatnych serwerach Forgejo zadania wykonuje \texttt{forgejo-runner} (zwykle w kontenerach Docker na własnym serwerze). Warto preferować standardowe polecenia powłoki (\texttt{run:}) zamiast akcji zależnych wyłącznie od usług chmurowych GitHuba.
-    \item \textbf{Wskazówka do Zadania 08:} jeśli runner Forgejo działa wewnątrz kontenera bez dostępu do demona Docker (\textit{Docker-in-Docker}), budowanie obrazu przetestuj lokalnie i opisz w sprawozdaniu.
+    \item \textbf{Plusy:} pełna suwerenność danych (\textit{self-hosting}), bardzo niskie zużycie zasobów serwera, wysoka kompatybilność składniowa z GitHub Actions.
+    \item \textbf{Minusy:} własne runnery (\texttt{forgejo-runner}) trzeba skonfigurować i utrzymywać samodzielnie; część akcji z GitHub Marketplace odwołujących się do specyficznego API GitHuba może wymagać zamiany na zwykłe polecenia \texttt{run:}; w lekkich runnerach kontenerowych bywa wyłączony Docker-in-Docker (istotne w Zadaniu 08).
 \end{itemize}
 
 \section{GitLab CI/CD (Zadanie 10)}
 
-\textbf{Co to jest i jak działa?} GitLab to kompletna platforma DevOps z potokami definiowanymi w pojedynczym pliku \texttt{.gitlab-ci.yml} w katalogu głównym. GitLab grupuje zadania w \textbf{etapy} (\texttt{stages:}) wykonywane sekwencyjnie (zadania w tym samym etapie biegną równolegle). Każdy job uruchamia się wprost wewnątrz wskazanego obrazu kontenera (\texttt{image:}).
+\textbf{Co to jest i jak działa?} GitLab to kompletna platforma DevOps z potokami definiowanymi w pojedynczym pliku \texttt{.gitlab-ci.yml} w katalogu głównym. Zadania grupowane są w \textbf{etapy} (\texttt{stages:}) wykonywane sekwencyjnie, a każde zadanie uruchamia się wprost wewnątrz wskazanego obrazu kontenera (\texttt{image:}).
+
+\begin{itemize}[leftmargin=1.5cm]
+    \item \textbf{Plusy:} spójny, dojrzały ekosystem (repozytorium, CI/CD, rejestr obrazów Docker, skanery bezpieczeństwa w jednym miejscu), świetne wsparcie dla instalacji firmowych (\textit{on-premise}), bardzo przejrzyste definiowanie środowisk i reguł (\texttt{rules:}).
+    \item \textbf{Minusy:} większa złożoność administracyjna przy własnym hostingu, mniejsza liczba gotowych ,,klocków'' społecznościowych niż w GitHub Marketplace, bardziej rozbudowana składnia YAML przy zaawansowanych potokach.
+\end{itemize}
 
 \begin{lstlisting}[caption={Kompletny \texttt{.gitlab-ci.yml} dla Pythona i \LaTeX{} (Zadanie 10)}]
 stages:
@@ -102,11 +107,16 @@ build_pdf:
     expire_in: 30 days
 \end{lstlisting}
 
-\textbf{Co robią kluczowe elementy?} \texttt{stages} wymusza kolejność (najpierw \texttt{test}, potem \texttt{docs}); \texttt{PIP\_CACHE\_DIR} przekierowuje pamięć podręczną \texttt{pip} do katalogu projektu, aby GitLab mógł ją zachować między uruchomieniami; sekcja \texttt{artifacts} publikuje skompilowany PDF na 30 dni.
+\textbf{Co robią kluczowe elementy?} \texttt{stages} wymusza kolejność (\texttt{test} przed \texttt{docs}); \texttt{PIP\_CACHE\_DIR} kieruje pamięć podręczną \texttt{pip} do katalogu projektu; sekcja \texttt{artifacts} udostępnia skompilowany PDF przez 30 dni.
 
 \section{Bitbucket Pipelines (Zadanie 10)}
 
-\textbf{Co to jest i jak działa?} Rozwiązanie firmy Atlassian, zintegrowane z Jirą. Konfiguracja znajduje się w pliku \texttt{bitbucket-pipelines.yml}. Podobnie jak w GitLabie, każdy krok (\texttt{step}) wykonuje się w kontenerze Docker, a platforma udostępnia wbudowany cache dla Pythona (\texttt{caches: [pip]}).
+\textbf{Co to jest i jak działa?} Rozwiązanie firmy Atlassian, ściśle zintegrowane z Jirą i Trello. Konfiguracja znajduje się w pliku \texttt{bitbucket-pipelines.yml}, a każdy krok (\texttt{step}) wykonuje się w kontenerze Docker.
+
+\begin{itemize}[leftmargin=1.5cm]
+    \item \textbf{Plusy:} natywna integracja z zadaniami w Jirze (automatyczne statusy wdrożeń na biletach), proste wbudowane mechanizmy pamięci podręcznej (\texttt{caches: [pip]}), brak konieczności utrzymywania własnych runnerów na start.
+    \item \textbf{Minusy:} niski limit darmowych minut budowania w chmurze (50 min/miesiąc w planie Free), uboższy ekosystem gotowych integracji (\textit{Pipes}) w porównaniu z GitHubem i GitLabem.
+\end{itemize}
 
 \begin{lstlisting}[caption={Przykład \texttt{bitbucket-pipelines.yml} (Zadanie 10)}]
 image: python:3.12-slim
@@ -138,6 +148,11 @@ pipelines:
 
 \textbf{Co to jest i jak działa?} \textbf{Woodpecker CI} to lekki, otwartoźródłowy serwer CI wywodzący się z Drone CI, bardzo popularny w połączeniu z Codebergiem i Forgejo. Każdy krok to czysty kontener, a wszystkie kroki współdzielą ten sam katalog roboczy (wolumen z kodem).
 
+\begin{itemize}[leftmargin=1.5cm]
+    \item \textbf{Plusy:} minimalne zużycie RAM/CPU, prosta i czytelna składnia YAML, brak ukrytej ,,magii'' --- każdy krok to dokładnie obraz kontenera i lista komend powłoki.
+    \item \textbf{Minusy:} brak wbudowanego zarządzania artefaktami na poziomie znanym z GitHuba/GitLaba (zwykle wysyła się je w ostatnim kroku do S3/Release/serwera), mniejsza liczba gotowych wtyczek dla usług korporacyjnych.
+\end{itemize}
+
 \begin{lstlisting}[caption={Przykład \texttt{.woodpecker.yml} (Zadanie 10)}]
 when:
   - event: [push, pull_request]
@@ -158,11 +173,16 @@ steps:
       - cd szablon_sprawozdania && latexmk -pdf -interaction=nonstopmode main.tex
 \end{lstlisting}
 
-\textbf{Co robią kluczowe elementy?} Globalna sekcja \texttt{when:} określa wyzwalacze dla całego potoku, a kolejne wpisy w \texttt{steps:} uruchamiają się po kolei na wspólnym katalogu roboczym, bez potrzeby ręcznego przekazywania plików między krokami.
+\textbf{Co robią kluczowe elementy?} Globalna sekcja \texttt{when:} określa wyzwalacze dla całego potoku, a kolejne wpisy w \texttt{steps:} uruchamiają się po kolei na wspólnym katalogu roboczym.
 
 \section{Jenkins (Zadanie 10)}
 
-\textbf{Co to jest i jak działa?} \textbf{Jenkins} to klasyczny, samodzielnie hostowany serwer automatyzacji (architektura Controller + Agents), wciąż powszechny w dużych firmach. Zamiast YAML-a używa pliku \texttt{Jenkinsfile} opartego na języku \textbf{Groovy} (składnia \textit{Declarative Pipeline}).
+\textbf{Co to jest i jak działa?} \textbf{Jenkins} to klasyczny, samodzielnie hostowany serwer automatyzacji (architektura Controller + Agents), wciąż powszechny w dużych firmach i projektach \textit{legacy}. Zamiast YAML-a używa pliku \texttt{Jenkinsfile} opartego na języku \textbf{Groovy} (składnia \textit{Declarative Pipeline}).
+
+\begin{itemize}[leftmargin=1.5cm]
+    \item \textbf{Plusy:} ogromna elastyczność (ponad 1800 wtyczek), pełna kontrola nad infrastrukturą w sieci wewnętrznej firmy, możliwość budowania dowolnie złożonych przepływów w języku Groovy.
+    \item \textbf{Minusy:} przestarzały interfejs i ciężki model utrzymania (konieczność ręcznego aktualizowania serwera, Javy i wtyczek), wyższy próg wejścia niż w nowoczesnych plikach YAML.
+\end{itemize}
 
 \begin{lstlisting}[caption={Przykład \texttt{Jenkinsfile} z blokiem \texttt{post} i archiwizacją PDF (Zadanie 10)}]
 pipeline {
@@ -196,11 +216,16 @@ pipeline {
 }
 \end{lstlisting}
 
-\textbf{Co robią kluczowe elementy?} \texttt{agent any} przydziela dostępnego agenta; \texttt{stages} definiuje etapy; blok \texttt{post \{ always \{ ... \} \}} wykonuje się zawsze po zakończeniu potoku (nawet przy błędzie) i archiwizuje PDF przez \texttt{archiveArtifacts}.
+\textbf{Co robią kluczowe elementy?} \texttt{agent any} przydziela dostępnego agenta; \texttt{stages} definiuje etapy; blok \texttt{post \{ always \{ ... \} \}} wykonuje się zawsze po zakończeniu potoku i archiwizuje PDF przez \texttt{archiveArtifacts}.
 
 \section{Cloudflare Pages / Workers Builds (Zadanie 10)}
 
 \textbf{Co to jest i jak działa?} \textbf{Cloudflare} jest platformą brzegową (\textit{Edge}) do automatycznego budowania i publikowania stron statycznych oraz aplikacji w globalnej sieci CDN. Po podpięciu repozytorium każdy \texttt{push} wdraża stronę produkcyjną, a każdy Pull Request otrzymuje własny adres podglądu (\textit{Preview URL}).
+
+\begin{itemize}[leftmargin=1.5cm]
+    \item \textbf{Plusy:} błyskawiczne wdrożenia w globalnym CDN, nielimitowany transfer w darmowym planie dla Pages, automatyczne podglądy dla każdego Pull Requesta.
+    \item \textbf{Minusy:} to platforma do publikacji webowej, a nie ogólny serwer CI --- brak wbudowanego wsparcia dla ciężkich narzędzi systemowych (np. kompilacji \LaTeX{} czy budowania obrazów Dockera); w takich przypadkach łączy się ją z GitHub Actions.
+\end{itemize}
 
 \begin{lstlisting}[caption={Konfiguracja \texttt{wrangler.toml} dla publikacji statycznej na Cloudflare}]
 name = "nba-sprawozdanie"
@@ -211,7 +236,7 @@ directory = "./public"
 \end{lstlisting}
 
 \begin{wskazowka}[Wzorzec hybrydowy: GitHub Actions + Cloudflare]
-Cloudflare nie posiada wbudowanego pakietu TeX Live do kompilacji \LaTeX{}. W praktyce łączy się oba światy: GitHub Actions kompiluje \texttt{main.pdf} do katalogu \texttt{public/}, a ostatni krok potoku publikuje ten katalog na Cloudflare przy użyciu akcji \texttt{cloudflare/wrangler-action@v3} i sekretu \texttt{CLOUDFLARE\_API\_TOKEN}.
+GitHub Actions kompiluje \texttt{main.pdf} do katalogu \texttt{public/}, a ostatni krok potoku publikuje ten katalog na Cloudflare przy użyciu akcji \texttt{cloudflare/wrangler-action@v3} i sekretu \texttt{CLOUDFLARE\_API\_TOKEN}.
 \end{wskazowka}
 
 \section{Porównanie platform w pigułce}

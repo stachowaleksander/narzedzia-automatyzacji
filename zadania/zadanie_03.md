@@ -19,7 +19,7 @@ W katalogu `projekty_startowe/py_walidator/` znajduje się gotowy kod w układzi
 <details>
 <summary>Podpowiedzi (kliknij, aby rozwinąć)</summary>
 
-- Kompletny przykład `pyproject.toml` dla układu `src/` wraz z opisem każdej sekcji znajdziesz w Rozdziale 2 przewodnika.
+- Kompletny przykład `pyproject.toml` dla układu `src/` wraz z opisem każdej sekcji znajdziesz w Rozdziale 3 przewodnika.
 - Jeśli `pytest` nie widzi modułu `py_walidator`, zainstaluj paczkę lokalnie przez `pip install -e .` lub uruchom testy z `PYTHONPATH=src pytest`.
 
 </details>
