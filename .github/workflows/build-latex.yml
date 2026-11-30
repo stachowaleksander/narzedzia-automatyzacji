@@ -14,6 +14,9 @@ on:
       - "szablon_sprawozdania/**"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-latex:
     name: Budowanie dokumentów PDF
@@ -52,3 +55,11 @@ jobs:
           name: sprawozdanie-pdf
           path: szablon_sprawozdania/main.pdf
           retention-days: 30
+
+      - name: Automatyczna publikacja przewodnika w Releases (latest)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Aktualne materiały (PDF)
+          files: przewodnik/przewodnik.pdf

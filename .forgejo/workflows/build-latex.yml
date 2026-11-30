@@ -22,11 +22,12 @@ jobs:
       - name: Pobranie repozytorium
         uses: actions/checkout@v4
 
-      - name: Instalacja pakietów TeX Live
+      - name: Instalacja pakietów TeX Live i curl
         run: |
           if command -v sudo >/dev/null 2>&1; then SUDO="sudo"; else SUDO=""; fi
           $SUDO apt-get update
           $SUDO apt-get install -y --no-install-recommends \
+            curl \
             latexmk \
             texlive-latex-base \
             texlive-latex-recommended \
@@ -53,3 +54,31 @@ jobs:
           name: sprawozdanie-pdf
           path: szablon_sprawozdania/main.pdf
           retention-days: 30
+
+      - name: Automatyczna publikacja przewodnika w Releases (latest)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          API="${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/releases"
+          AUTH="Authorization: token ${TOKEN}"
+
+          # Pobierz istniejacy release 'latest' lub utworz nowy
+          RELEASE_ID=$(curl -sS -H "$AUTH" "$API/tags/latest" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('id',''))" || true)
+          if [ -z "$RELEASE_ID" ]; then
+            RELEASE_ID=$(curl -sS -X POST -H "$AUTH" -H "Content-Type: application/json" \
+              -d '{"tag_name":"latest","target_commitish":"main","name":"Aktualne materiały (PDF)","body":"Automatycznie skompilowany przewodnik po przedmiocie.","draft":false,"prerelease":false}' \
+              "$API" | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
+          fi
+
+          # Usun poprzedni zalacznik przewodnik.pdf, jesli istnieje
+          ASSET_IDS=$(curl -sS -H "$AUTH" "$API/$RELEASE_ID/assets" | python3 -c "import sys,json; print(' '.join(str(a['id']) for a in json.load(sys.stdin) if a.get('name')=='przewodnik.pdf'))" || true)
+          for AID in $ASSET_IDS; do
+            curl -sS -X DELETE -H "$AUTH" "$API/$RELEASE_ID/assets/$AID" >/dev/null
+          done
+
+          # Wgraj aktualny przewodnik.pdf
+          curl -fsSL -X POST -H "$AUTH" \
+            -F "attachment=@przewodnik/przewodnik.pdf" \
+            "$API/$RELEASE_ID/assets?name=przewodnik.pdf" >/dev/null
+          echo "Opublikowano przewodnik.pdf w Release 'latest' (ID: $RELEASE_ID)."
