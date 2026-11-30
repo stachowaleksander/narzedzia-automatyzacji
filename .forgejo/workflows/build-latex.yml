@@ -55,7 +55,7 @@ jobs:
           path: szablon_sprawozdania/main.pdf
           retention-days: 30
 
-      - name: Automatyczna publikacja przewodnika w Releases (latest)
+      - name: Automatyczna publikacja PDF-ów w Wydaniach (latest)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -63,22 +63,25 @@ jobs:
           API="${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/releases"
           AUTH="Authorization: token ${TOKEN}"
 
-          # Pobierz istniejacy release 'latest' lub utworz nowy
+          # Pobierz istniejace wydanie 'latest' lub utworz nowe
           RELEASE_ID=$(curl -sS -H "$AUTH" "$API/tags/latest" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('id',''))" || true)
           if [ -z "$RELEASE_ID" ]; then
             RELEASE_ID=$(curl -sS -X POST -H "$AUTH" -H "Content-Type: application/json" \
-              -d '{"tag_name":"latest","target_commitish":"main","name":"Aktualne materiały (PDF)","body":"Automatycznie skompilowany przewodnik po przedmiocie.","draft":false,"prerelease":false}' \
+              -d '{"tag_name":"latest","target_commitish":"main","name":"Aktualne materiały (PDF)","body":"Automatycznie skompilowany przewodnik po przedmiocie oraz wzór szablonu sprawozdania.","draft":false,"prerelease":false}' \
               "$API" | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
           fi
 
-          # Usun poprzedni zalacznik przewodnik.pdf, jesli istnieje
-          ASSET_IDS=$(curl -sS -H "$AUTH" "$API/$RELEASE_ID/assets" | python3 -c "import sys,json; print(' '.join(str(a['id']) for a in json.load(sys.stdin) if a.get('name')=='przewodnik.pdf'))" || true)
+          # Usun poprzednie zalaczniki PDF, jesli istnieja
+          ASSET_IDS=$(curl -sS -H "$AUTH" "$API/$RELEASE_ID/assets" | python3 -c "import sys,json; print(' '.join(str(a['id']) for a in json.load(sys.stdin) if a.get('name') in ('przewodnik.pdf','szablon_sprawozdania.pdf')))" || true)
           for AID in $ASSET_IDS; do
             curl -sS -X DELETE -H "$AUTH" "$API/$RELEASE_ID/assets/$AID" >/dev/null
           done
 
-          # Wgraj aktualny przewodnik.pdf
+          # Wgraj oba aktualne pliki PDF
           curl -fsSL -X POST -H "$AUTH" \
             -F "attachment=@przewodnik/przewodnik.pdf" \
             "$API/$RELEASE_ID/assets?name=przewodnik.pdf" >/dev/null
-          echo "Opublikowano przewodnik.pdf w Release 'latest' (ID: $RELEASE_ID)."
+          curl -fsSL -X POST -H "$AUTH" \
+            -F "attachment=@szablon_sprawozdania/main.pdf" \
+            "$API/$RELEASE_ID/assets?name=szablon_sprawozdania.pdf" >/dev/null
+          echo "Opublikowano przewodnik.pdf oraz szablon_sprawozdania.pdf w Release 'latest' (ID: $RELEASE_ID)."

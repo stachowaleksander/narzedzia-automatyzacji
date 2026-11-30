@@ -47,9 +47,9 @@ W sprawach formalnych (oceny, terminy, kwestie zaliczeniowe) podstawowym kanałe
 
 W repozytorium nie przechowujemy gotowych plików `.pdf` (są w `.gitignore`) — dokumenty kompilują się automatycznie na serwerze.
 
-### Gdzie pobrać `przewodnik.pdf`? (Tylko zakładka *Releases*!)
-1. Na stronie głównej repozytorium wejdź w zakładkę **Releases** (*Wydania*) $\rightarrow$ **`latest`** (*Aktualne materiały (PDF)*).
-2. Pobierz gotowy plik **`przewodnik.pdf`** (nie wymaga logowania; nie szukaj go w *Packages* ani w *Actions*).
+### Gdzie pobrać gotowe PDF-y? (Zakładka *Wydania / Releases*!)
+1. Na stronie głównej repozytorium wejdź w zakładkę **Wydania** (*Releases*) $\rightarrow$ **`latest`** (*Aktualne materiały (PDF)*).
+2. Pobierz gotowe pliki **`przewodnik.pdf`** oraz **`szablon_sprawozdania.pdf`** (nie wymagają logowania; nie szukaj ich w *Pakietach* ani w *Akcjach*).
    > **Uwaga:** Repozytorium prowadzącego służy wyłącznie do pobrania (`git clone`) oraz czytania materiałów — nie ma na nim możliwości zakładania kont ani uruchamiania potoków. Swoje potoki CI uruchamiasz dopiero na **własnym** repozytorium (np. GitHub, Codeberg, GitLab).
 
 ### Jak pracować z zadaniami?
