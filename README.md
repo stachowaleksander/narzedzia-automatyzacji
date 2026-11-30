@@ -47,12 +47,10 @@ W sprawach formalnych (oceny, terminy, kwestie zaliczeniowe) podstawowym kanałe
 
 W repozytorium nie przechowujemy gotowych plików `.pdf` (są w `.gitignore`) — dokumenty kompilują się automatycznie na serwerze.
 
-### Gdzie pobrać `przewodnik.pdf`? (Nie szukaj w *Packages*!)
-1. **Najprościej (bez logowania) — z zakładki Releases:**
-   - Na stronie głównej repozytorium kliknij **Releases** (*Wydania*) $\rightarrow$ **`latest`** (*Aktualne materiały (PDF)*) i pobierz gotowy plik **`przewodnik.pdf`**.
-2. **Alternatywnie — z zakładki Actions (Artefakty):**
-   - Wejdź w zakładkę **Actions**, kliknij najnowszy **zielony** bieg workflow **Kompilacja LaTeX** i w sekcji **Artifacts** pobierz `przewodnik-pdf` (archiwum `.zip`).
-   > **Uwaga o logowaniu:** Pobranie artefaktu z zakładki *Actions* może wymagać zalogowania się na konto. Jako osoba niezalogowana **nie możesz też ręcznie uruchamiać** potoków na repozytorium prowadzącego — służy ono wyłącznie do pobrania (`git clone`).
+### Gdzie pobrać `przewodnik.pdf`? (Tylko zakładka *Releases*!)
+1. Na stronie głównej repozytorium wejdź w zakładkę **Releases** (*Wydania*) $\rightarrow$ **`latest`** (*Aktualne materiały (PDF)*).
+2. Pobierz gotowy plik **`przewodnik.pdf`** (nie wymaga logowania; nie szukaj go w *Packages* ani w *Actions*).
+   > **Uwaga:** Repozytorium prowadzącego służy wyłącznie do pobrania (`git clone`) oraz czytania materiałów — nie ma na nim możliwości zakładania kont ani uruchamiania potoków. Swoje potoki CI uruchamiasz dopiero na **własnym** repozytorium (np. GitHub, Codeberg, GitLab).
 
 ### Jak pracować z zadaniami?
 1. **Sklonuj repozytorium** na swój komputer i utwórz **własne** repozytorium zdalne na wybranej platformie (np. **GitHub**, **Codeberg / Forgejo**, **GitLab** lub **Bitbucket**). Po wypchnięciu kodu (`git push`) na własne konto możesz już swobodnie uruchamiać swoje potoki CI.

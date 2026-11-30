@@ -4,7 +4,7 @@ Zestaw 10 zadań przekrojowo obejmuje najważniejsze elementy automatyzacji wytw
 
 > **Zanim zaczniesz:**
 > - Wszystkie zadania dotyczące kodu aplikacji wykonujesz na gotowym projekcie startowym `projekty_startowe/py_walidator/` (nie musisz pisać aplikacji od zera).
-> - Pełna teoria oraz przykłady konfiguracji dla każdego zadania znajdują się w przewodniku (`przewodnik/` lub plik `przewodnik.pdf` w zakładce *Actions* $\rightarrow$ *Artifacts*).
+> - Pełna teoria oraz przykłady konfiguracji dla każdego zadania znajdują się w przewodniku (`przewodnik/` lub gotowy plik `przewodnik.pdf` w zakładce **Releases** $\rightarrow$ `latest`).
 
 | Nr | Temat zadania | Powiązany rozdział | Plik |
 |---|---|---|---|
