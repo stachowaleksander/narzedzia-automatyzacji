@@ -1,45 +1,99 @@
-\chapter{Anatomia potoków CI/CD}
+\chapter{Anatomia potoków CI/CD i Docs-as-Code}
 
-\textbf{Continuous Integration (CI)} to praktyka automatycznego budowania i testowania kodu przy każdej zmianie trafiającej do repozytorium. \textbf{Continuous Delivery / Deployment (CD)} idzie krok dalej: pakuje zweryfikowaną wersję, generuje artefakty i wdraża ją na serwer testowy lub produkcyjny.
+\textbf{Continuous Integration (CI)} to praktyka automatycznego integrowania zmian w głównym repozytorium oraz natychmiastowego uruchamiania zestawu testów i kontroli jakości. \textbf{Continuous Delivery (CD)} rozszerza ten proces o automatyczne budowanie gotowych paczek wydawniczych i artefaktów, a \textbf{Continuous Deployment} dodatkowo wdraża je bezpośrednio na środowisko produkcyjne.
 
-\section{Wspólne pojęcia wszystkich platform}
+\section{Architektura wykonania: Serwer vs Runner}
 
-Choć każda platforma używa nieco innych nazw w plikach YAML (lub Groovy), ich model działania jest niemal identyczny:
+Niezależnie od wybranej platformy (GitHub, Forgejo, GitLab, Jenkins), system CI/CD składa się z dwóch warstw:
+\begin{enumerate}[leftmargin=1.5cm]
+    \item \textbf{Warstwa koordynująca (Control Plane):} serwer Git odbiera zdarzenie (np. \texttt{push}), parsuje plik konfiguracyjny potoku (np. YAML) i wstawia zadania do kolejki.
+    \item \textbf{Warstwa wykonawcza (Runner / Agent):} osobna maszyna wirtualna (np. \texttt{ubuntu-latest}) lub kontener Docker, który pobiera kod, wykonuje kroki i odsyła logi oraz artefakty z powrotem na serwer.
+\end{enumerate}
+
+\section{Wspólny słownik i mechanizmy potoków}
 
 \begin{table}[h]
 \centering
-\begin{tabular}{@{}ll@{}}
+\begin{tabular}{@{}lp{9.5cm}@{}}
 \toprule
-\textbf{Pojęcie} & \textbf{Znaczenie w praktyce} \\
+\textbf{Pojęcie} & \textbf{Rola i znaczenie w praktyce} \\
 \midrule
-\textbf{Trigger / Event} & Zdarzenie uruchamiające potok (np. \texttt{push}, \texttt{pull\_request}, \texttt{tag}, \texttt{cron}). \\
-\textbf{Runner / Agent} & Maszyna wirtualna lub kontener wykonujący polecenia potoku. \\
-\textbf{Job / Stage} & Logiczny etap pracy (np. \texttt{lint}, \texttt{test}, \texttt{build}, \texttt{deploy}). \\
-\textbf{Step} & Pojedyncza komenda powłoki lub gotowa akcja z katalogu wtyczek. \\
-\textbf{Cache} & Pamięć podręczna między uruchomieniami (np. pobrane paczki \texttt{pip}/\texttt{npm}). \\
-\textbf{Artifact} & Plik wynikowy zachowany po zakończeniu pracy (np. \texttt{.pdf}, binarka, logi). \\
-\textbf{Secret} & Zaszyfrowana zmienna środowiskowa (klucz API, token), nigdy w kodzie! \\
+\textbf{Trigger / Event} & Zdarzenie wyzwalające potok: \texttt{push}, \texttt{pull\_request}, \texttt{tags}, \texttt{workflow\_dispatch} (ręczne) lub \texttt{schedule} (cron). \\
+\textbf{Path filter (\texttt{paths})} & Pozwala uruchamiać ciężkie zadania tylko wtedy, gdy zmieniły się konkretne katalogi (np. \texttt{szablon\_sprawozdania/**}). \\
+\textbf{Job / Stage} & Niezależna jednostka pracy. Domyślnie zadania (\textit{jobs}) działają równolegle, chyba że powiążemy je zależnością (\texttt{needs:}). \\
+\textbf{Cache} & Pamięć podręczna między uruchomieniami (np. pobrane paczki \texttt{pip}). Przyspiesza CI, ale \textbf{może zostać wyczyszczona} w dowolnym momencie. \\
+\textbf{Artifact} & Trwały plik wynikowy zachowany po zakończeniu zadania (np. plik \texttt{.pdf}, binarka, raport testów) do pobrania przez użytkownika lub kolejny etap. \\
+\textbf{Secret} & Zaszyfrowana zmienna środowiskowa przechowywana po stronie serwera. Platforma automatycznie maskuje jej wartość w logach (\texttt{***}). \\
 \bottomrule
 \end{tabular}
 \caption{Uniwersalny słownik pojęć CI/CD}
 \end{table}
 
-\section{Kompilacja \LaTeX{} na serwerze i pobieranie artefaktu}
+\section{Docs-as-Code: kompilacja \LaTeX{} na serwerze (Zadanie 06)}
 
-Dokumentacja techniczna, raporty czy prace zaliczeniowe pisane w systemie \LaTeX{} idealnie nadają się do traktowania jak kod (\textit{Docs-as-Code}). Zamiast przesyłać ciężkie pliki PDF w repozytorium Git (co psuje historię różnic), przechowujemy wyłącznie lekkie pliki tekstowe \texttt{.tex}, a kompilację zlecamy serwerowi CI.
+Traktowanie dokumentacji jak kodu (\textit{Docs-as-Code}) oznacza, że dokumenty tworzymy w formacie tekstowym (\LaTeX{}, Markdown), wersjonujemy w Git i przeglądamy w Pull Requestach, natomiast generowanie gotowego pliku PDF zlecamy serwerowi CI.
 
-Po zakończeniu kompilacji krok publikacji artefaktu (np. \texttt{actions/upload-artifact}) udostępnia gotowy plik \texttt{.pdf} bezpośrednio w interfejsie WWW platformy --- zarówno prowadzący, jak i autor może go pobrać jednym kliknięciem bez lokalnej instalacji pakietu TeX Live.
+Dzięki temu:
+\begin{itemize}[leftmargin=1.5cm]
+    \item student i prowadzący nie muszą instalować lokalnie kilkugigabajtowego pakietu TeX Live, aby wygenerować dokument,
+    \item w repozytorium nie lądują ciężkie pliki binarne \texttt{.pdf},
+    \item każdy commit posiada własną, weryfikowalną wersję dokumentu dostępną w zakładce \textbf{Actions $\rightarrow$ Artifacts}.
+\end{itemize}
 
-\section{Macierze budowania (\textit{Matrix Builds})}
+\begin{lstlisting}[caption={Fragment workflow kompilującego \LaTeX{} z retencją artefaktu (Zadanie 06)}]
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "szablon_sprawozdania/**"
+  workflow_dispatch:
 
-Jedną z największych zalet serwerów CI jest równoległe testowanie kodu w wielu konfiguracjach jednocześnie. Zamiast pisać trzy osobne definicje zadań dla Pythona 3.10, 3.11 i 3.12, definiujemy jedną \textbf{macierz}:
-
-\begin{lstlisting}[caption={Fragment macierzy budowania w YAML}]
-strategy:
-  fail-fast: false
-  matrix:
-    python-version: ["3.11", "3.12", "3.13"]
-    os: [ubuntu-latest]
+jobs:
+  build-report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalacja TeX Live
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            latexmk texlive-latex-base texlive-latex-recommended \
+            texlive-latex-extra texlive-fonts-recommended \
+            texlive-lang-polish tex-gyre
+      - name: Kompilacja sprawozdania
+        run: make report
+      - name: Zapis artefaktu PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: sprawozdanie-12345-pdf
+          path: szablon_sprawozdania/main.pdf
+          retention-days: 30
 \end{lstlisting}
 
-Parametr \texttt{fail-fast: false} sprawia, że błąd na jednej wersji nie przerywa testów na pozostałych --- od razu widać pełny obraz kompatybilności.
+\section{Macierze budowania i pamięć podręczna (Zadanie 07)}
+
+Gdy projekt musi działać w wielu wersjach języka lub na różnych systemach operacyjnych, stosujemy \textbf{macierz budowania} (\textit{matrix strategy}). Platforma automatycznie generuje osobny job dla każdej kombinacji parametrów i uruchamia je równolegle.
+
+\begin{lstlisting}[caption={Macierz Pythona z pamięcią podręczną \texttt{pip} (Zadanie 07)}]
+  lint-and-test-python:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+          cache-dependency-path: projekty_startowe/py_walidator/requirements.txt
+      - run: |
+          pip install -r projekty_startowe/py_walidator/requirements.txt
+          ruff check projekty_startowe/py_walidator
+          pytest -v projekty_startowe/py_walidator
+\end{lstlisting}
+
+\begin{wskazowka}[Znaczenie \texttt{fail-fast: false}]
+Domyślnie w wielu platformach błąd w jednym wariancie macierzy natychmiast anuluje pozostałe równoległe zadania. Ustawienie \texttt{fail-fast: false} pozwala dokończyć wszystkie kombinacje --- od razu widzisz, czy problem dotyczy tylko Pythona 3.13, czy całej aplikacji.
+\end{wskazowka}

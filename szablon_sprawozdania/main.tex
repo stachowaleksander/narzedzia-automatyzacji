@@ -4,49 +4,79 @@
 \usepackage[T1]{fontenc}
 \usepackage{polski}
 \usepackage{tgheros}
+\usepackage{tgcursor}
 \renewcommand{\familydefault}{\sfdefault}
+\usepackage{microtype}
 \usepackage{geometry}
-\geometry{a4paper, margin=2.2cm}
-\usepackage[hidelinks]{hyperref}
-\usepackage{xcolor}
-\usepackage{booktabs}
-\usepackage{listings}
+\geometry{a4paper, margin=2.3cm, top=2.5cm, bottom=2.5cm}
 
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+% Kolorystyka Uniwersytetu WSB Merito
 \definecolor{meritodark}{RGB}{20, 30, 80}
-\definecolor{backcolour}{rgb}{0.96, 0.97, 0.98}
+\definecolor{meritoblue}{RGB}{0, 110, 250}
+\definecolor{darkslate}{RGB}{35, 45, 55}
+\definecolor{codebg}{RGB}{246, 248, 250}
+\definecolor{codeborder}{RGB}{210, 215, 220}
 
 \lstset{
-    basicstyle=\ttfamily\footnotesize,
-    backgroundcolor=\color{backcolour},
+    inputencoding=utf8,
+    extendedchars=true,
+    literate={ą}{{\k{a}}}1 {ć}{{\'c}}1 {ę}{{\k{e}}}1 {ł}{{\l{}}}1
+             {ń}{{\'n}}1 {ó}{{\'o}}1 {ś}{{\'s}}1 {ź}{{\'z}}1 {ż}{{\.z}}1
+             {Ą}{{\k{A}}}1 {Ć}{{\'C}}1 {Ę}{{\k{E}}}1 {Ł}{{\L{}}}1
+             {Ń}{{\'N}}1 {Ó}{{\'O}}1 {Ś}{{\'S}}1 {Ź}{{\'Z}}1 {Ż}{{\.Z}}1,
+    basicstyle=\ttfamily\footnotesize\color{darkslate},
+    backgroundcolor=\color{codebg},
     breaklines=true,
     frame=single,
-    rulecolor=\color{black!15}
+    rulecolor=\color{codeborder},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    tabsize=2
 }
 
-\title{\color{meritodark}\textbf{Sprawozdanie z realizacji zadań}\\
-\large Narzędzia do budowy automatyzacji oprogramowania}
-\author{Imię i Nazwisko: \textbf{[UZUPEŁNIJ]} \quad|\quad Nr albumu: \textbf{[UZUPEŁNIJ]}}
-\date{\today}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{darkslate}\textit{Narzędzia do budowy automatyzacji oprogramowania -- Sprawozdanie}}
+\fancyhead[R]{\small\color{meritodark}\textbf{\thepage}}
+\fancyfoot[C]{\footnotesize\color{gray}Uniwersytet WSB Merito we Wrocławiu -- Prowadzący: Przemysław Żarnecki}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
 
 \begin{document}
-\maketitle
 
-\section*{Informacje o środowisku i repozytorium}
-\begin{itemize}
-    \item \textbf{Adres repozytorium:} \url{https://github.com/uzytkownik/moje-repo}
-    \item \textbf{Wykorzystana platforma główna:} GitHub Actions / Forgejo Actions / GitLab
-    \item \textbf{Druga platforma (Zadanie 10):} [np. GitLab CI / Woodpecker CI / Cloudflare]
-\end{itemize}
+\begin{center}
+    \includegraphics[width=0.45\textwidth]{obrazy/logo_merito.png}\\[0.5cm]
+    {\Large\bfseries\color{meritodark} Sprawozdanie z realizacji zadań}\\[0.2cm]
+    {\large\color{meritoblue} Narzędzia do budowy automatyzacji oprogramowania}
+\end{center}
+
+\vspace{0.3cm}
+\begin{tcolorbox}[colback=codebg, colframe=meritodark, arc=3pt]
+    \textbf{Student:} [Imię i Nazwisko] \hfill \textbf{Nr albumu:} [UZUPEŁNIJ] \\
+    \textbf{Repozytorium:} \url{https://github.com/uzytkownik/moje-repo} \\
+    \textbf{Platforma główna:} [GitHub Actions / Forgejo / GitLab] \quad|\quad \textbf{Druga platforma (Zad. 10):} [UZUPEŁNIJ]
+\end{tcolorbox}
 
 \section{Podsumowanie wykonanych zadań}
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
-\begin{tabular}{@{}clp{7cm}@{}}
+\begin{tabular}{@{}clp{7.8cm}@{}}
 \toprule
-\textbf{Nr} & \textbf{Status} & \textbf{Krótki opis / link do commita lub pliku} \\
+\textbf{Nr} & \textbf{Status} & \textbf{Krótki opis / ścieżka w repozytorium} \\
 \midrule
-01 & [DO ZROBIENIA] & Gałęzie Git, rebase, tag \texttt{v1.0.0} \\
+01 & [DO ZROBIENIA] & Gałęzie Git, rebase, tag \texttt{v0.1.0} \\
 02 & [DO ZROBIENIA] & Lokalny hook \texttt{commit-msg} / \texttt{pre-commit} \\
 03 & [DO ZROBIENIA] & \texttt{Makefile} dla projektu C \\
 04 & [DO ZROBIENIA] & Skrypt testów i lintera (\texttt{pytest} + \texttt{ruff}) \\
@@ -62,13 +92,13 @@
 
 \section{Opis realizacji i wnioski}
 
-\subsection*{Zadanie 01--04 (Git i budowanie lokalne)}
+\subsection*{Zadania 01--04 (Git, Hooki i budowanie lokalne)}
 \textit{Opisz krótko napotkane problemy, użyte polecenia oraz sposób weryfikacji lokalnej.}
 
-\subsection*{Zadanie 05--09 (Potoki CI/CD, artefakty, Docker, Release)}
+\subsection*{Zadania 05--09 (Potoki CI/CD, artefakty, Docker, Release)}
 \textit{Opisz strukturę swoich plików workflow, sposób konfiguracji cache i wydań.}
 
 \subsection*{Zadanie 10 (Porównanie z drugą platformą)}
-\textit{Opisz różnice między platformą główną a wybraną drugą platformą (np. GitHub Actions vs GitLab CI / Woodpecker / Cloudflare).}
+\textit{Opisz główne różnice składniowe i architektoniczne między platformą główną a wybraną drugą platformą (np. GitHub Actions vs GitLab CI / Woodpecker / Bitbucket / Jenkins / Cloudflare).}
 
 \end{document}

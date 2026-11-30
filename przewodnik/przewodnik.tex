@@ -1,10 +1,11 @@
-\documentclass[11pt,a4paper,oneside]{book}
+\documentclass[12pt,a4paper,oneside]{book}
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{polski}
 \usepackage{microtype}
 
+% Nowoczesna typografia bezszeryfowa ujednolicona z szablonami Merito (TeX Gyre Heros + Cursor)
 \usepackage{tgcursor}
 \usepackage{tgheros}
 \renewcommand{\familydefault}{\sfdefault}
@@ -19,21 +20,23 @@
 \usepackage{titlesec}
 \usepackage{listings}
 \usepackage{xcolor}
+\usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{enumitem}
 \usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
 \usepackage{fancyhdr}
 
-% Paleta kolorystyczna Uniwersytetu WSB Merito
+% Oficjalna paleta kolorystyczna Uniwersytetu WSB Merito (Navy & Bright Blue)
 \definecolor{meritodark}{RGB}{20, 30, 80}
 \definecolor{meritoblue}{RGB}{0, 110, 250}
 \definecolor{darkslate}{RGB}{35, 45, 55}
-\definecolor{codegray}{rgb}{0.48, 0.48, 0.52}
+\definecolor{codegray}{rgb}{0.5, 0.5, 0.5}
 \definecolor{backcolour}{rgb}{0.96, 0.97, 0.98}
 \definecolor{tipbg}{RGB}{240, 246, 255}
 \definecolor{warnbg}{RGB}{255, 248, 238}
 
-% Styl bloków kodu z obsługą polskich znaków
+% Ustawienia dla bloków kodu z obsługą polskich znaków
 \lstdefinestyle{meritocode}{
     inputencoding=utf8,
     extendedchars=true,
@@ -52,7 +55,7 @@
     captionpos=b,
     keepspaces=true,
     numbers=left,
-    numbersep=6pt,
+    numbersep=5pt,
     showspaces=false,
     showstringspaces=false,
     showtabs=false,
@@ -62,14 +65,15 @@
 }
 \lstset{style=meritocode}
 
-% Definicja ramki na wskazówki i ostrzeżenia
+% Ramki dydaktyczne
 \newtcolorbox{wskazowka}[1][Wskazówka praktyczna]{
     colback=tipbg,
     colframe=meritoblue,
     fonttitle=\bfseries,
     title=#1,
     boxrule=0.8pt,
-    arc=3pt
+    arc=3pt,
+    breakable
 }
 
 \newtcolorbox{uwaga}[1][Warto zapamiętać]{
@@ -78,56 +82,83 @@
     fonttitle=\bfseries,
     title=#1,
     boxrule=0.8pt,
-    arc=3pt
+    arc=3pt,
+    breakable
 }
 
-% Formatowanie rozdziałów
+% Nowoczesne formatowanie nagłówków rozdziałów i podrozdziałów (wzór Merito)
 \titleformat{\chapter}[display]
-  {\normalfont\huge\bfseries\color{meritodark}}
-  {\chaptertitlename\ \thechapter}{12pt}{\Huge}
-\titlespacing*{\chapter}{0pt}{-10pt}{20pt}
+  {\normalfont\sffamily\huge\bfseries\color{meritodark}}
+  {\filright\small\bfseries\scshape\color{gray}ROZDZIAŁ \thechapter}
+  {0.5ex}
+  {\titlerule[1.2pt]\vspace{1.2ex}\filright}
+  [\vspace{1ex}\titlerule]
 
 \titleformat{\section}
-  {\normalfont\Large\bfseries\color{meritodark}}{\thesection}{1em}{}
-\titleformat{\subsection}
-  {\normalfont\large\bfseries\color{darkslate}}{\thesubsection}{1em}{}
+  {\normalfont\sffamily\Large\bfseries\color{darkslate}}
+  {\thesection.}{1em}{}
 
-% Nagłówki i stopki
+\titleformat{\subsection}
+  {\normalfont\sffamily\large\bfseries\color{meritoblue}}
+  {\thesubsection.}{1em}{}
+
+\titlespacing*{\chapter}{0pt}{10pt}{22pt}
+
+% Żywe paginy (nagłówki i stopki)
+\setlength{\headheight}{14pt}
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small\color{codegray}Narzędzia do budowy automatyzacji oprogramowania}
-\fancyhead[R]{\small\color{codegray}\leftmark}
-\fancyfoot[C]{\small\thepage}
+\fancyhead[L]{\small\sffamily\color{gray}\nouppercase{\leftmark}}
+\fancyhead[R]{\small\sffamily\color{gray}\thepage}
+\fancyfoot[C]{\footnotesize\sffamily\color{gray}Uniwersytet WSB Merito we Wrocławiu -- Prowadzący: Przemysław Żarnecki}
 \renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \fancyfoot[C]{\small\sffamily\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0pt}
+}
 
 \begin{document}
 
-% Strona tytułowa
+\frontmatter
+
 \begin{titlepage}
     \centering
-    \vspace*{1.5cm}
-    {\large\bfseries\color{meritoblue} UNIWERSYTET WSB MERITO WE WROCŁAWIU\par}
-    \vspace{0.4cm}
-    {\small\color{codegray} MATERIAŁY DYDAKTYCZNE --- TRYB PRACY WŁASNEJ\par}
-    \vspace{2.5cm}
-    {\Huge\bfseries\color{meritodark} Narzędzia do budowy\\automatyzacji oprogramowania\par}
-    \vspace{0.8cm}
-    {\Large\color{darkslate} Przewodnik po przedmiocie z przykładami praktycznymi\par}
-    \vspace{1.5cm}
-    \begin{tcolorbox}[colback=backcolour, colframe=meritodark, width=0.88\textwidth, arc=4pt]
+    \vspace*{0.5cm}
+    \includegraphics[width=0.68\textwidth]{obrazy/logo_merito.png}\\[1.0cm]
+    {\large\textbf{\color{meritodark}UNIWERSYTET WSB MERITO WE WROCŁAWIU}}\\[2.2cm]
+
+    {\Huge\textbf{\color{meritodark}Narzędzia do budowy\\automatyzacji oprogramowania}}\\[0.6cm]
+    {\LARGE\textbf{\color{meritoblue}Przewodnik po przedmiocie}}\\[0.4cm]
+    {\large Materiał do pracy własnej z przykładami praktycznymi}\\[1.8cm]
+
+    \begin{tcolorbox}[colback=backcolour, colframe=meritodark, width=0.9\textwidth, arc=4pt]
         \centering\small
         Od kontroli wersji i lokalnego budowania (\texttt{Git}, \texttt{Make}, \texttt{Docker})\\
-        po nowoczesne potoki CI/CD i artefakty w popularnych platformach:\\
-        \textbf{GitHub, Forgejo/Codeberg, GitLab, Bitbucket, Woodpecker, Jenkins, Cloudflare}.
+        po nowoczesne potoki CI/CD, artefakty i wydania w popularnych platformach:\\
+        \textbf{GitHub Actions, Forgejo/Codeberg, GitLab CI/CD, Bitbucket, Woodpecker, Jenkins, Cloudflare}.
     \end{tcolorbox}
+
     \vfill
-    {\large\textbf{Prowadzący:} Przemysław Żarnecki\par}
-    \vspace{0.3cm}
-    {\small Rok akademicki 2026/2027\par}
+    {\Large\textbf{Przemysław Żarnecki}}\\[0.3cm]
+    {\normalsize Rok akademicki 2026/2027}
 \end{titlepage}
 
+\chapter*{Wstęp}
+\addcontentsline{toc}{chapter}{Wstęp}
+
+Niniejszy przewodnik stanowi kompendium wiedzy do przedmiotu \textbf{Narzędzia do budowy automatyzacji oprogramowania}, przygotowane z myślą o samodzielnej realizacji zadań w trybie pracy zdalnej przez repozytorium Git.
+
+Materiał został podzielony na pięć rozdziałów. Każdy z nich łączy zwięzłe wyjaśnienie mechanizmów (dlaczego i jak dane narzędzie działa pod spodem) z konkretnymi przykładami konfiguracji, które bezpośrednio przygotowują do wykonania zadań \texttt{01}--\texttt{10} z katalogu \texttt{zadania/}. W samych zadaniach znajdziesz wyłącznie opis operacyjny i krótkie wskazówki --- pełna teoria oraz wzorce znajdują się właśnie tutaj.
+
+\vspace{0.8cm}
+\hfill \textbf{Przemysław Żarnecki}
+
 \tableofcontents
-\newpage
+
+\mainmatter
 
 \input{rozdzialy/rozdzial_01_git}
 \input{rozdzialy/rozdzial_02_build}

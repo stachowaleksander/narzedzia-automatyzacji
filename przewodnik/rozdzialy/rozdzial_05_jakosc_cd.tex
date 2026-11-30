@@ -1,34 +1,77 @@
 \chapter{Jakość, bezpieczeństwo i automatyczne wydania}
 
-Działający potok CI to dopiero połowa sukcesu. Profesjonalna automatyzacja dba także o bezpieczeństwo repozytorium oraz o to, by gotowe oprogramowanie trafiało do odbiorców w sposób powtarzalny i weryfikowalny.
+Działający potok CI to fundament, ale w dojrzałym procesie wytwarzania oprogramowania automatyzacja obejmuje również bezpieczeństwo łańcucha dostaw oraz w pełni powtarzalne publikowanie wydań (\textit{Releases}).
 
-\section{Bezpieczeństwo w potokach CI/CD}
+\section{Bezpieczeństwo potoków CI/CD}
 
 \begin{itemize}[leftmargin=1.5cm]
-    \item \textbf{Nigdy nie zapisuj sekretów w repozytorium:} hasła, tokeny API i klucze SSH trafiają wyłącznie do magazynu sekretów platformy (\textit{Settings $\rightarrow$ Secrets}) i są wstrzykiwane jako zmienne środowiskowe (np. \texttt{\$\{\{ secrets.API\_TOKEN \}\}}).
-    \item \textbf{Skanowanie kodu i zależności:} narzędzia takie jak \texttt{gitleaks} (wykrywanie przypadkowo wrzuconych kluczy) czy \texttt{pip-audit} / \texttt{npm audit} warto uruchamiać automatycznie przy każdym Pull Requeście.
-    \item \textbf{Zasada najmniejszych uprawnień:} w GitHub Actions warto jawnie ograniczać uprawnienia tokena \texttt{GITHUB\_TOKEN} (sekcja \texttt{permissions: contents: read}).
+    \item \textbf{Zarządzanie sekretami:} hasła, klucze SSH i tokeny API przechowujemy wyłącznie w zaszyfrowanym magazynie platformy (\textit{Settings $\rightarrow$ Secrets and variables}). W potoku odwołujemy się do nich przez zmienne środowiskowe (np. \texttt{\$\{\{ secrets.API\_TOKEN \}\}}).
+    \item \textbf{Skanowanie kodu i zależności:} narzędzia takie jak \texttt{gitleaks} (wykrywanie przypadkowo wrzuconych kluczy w historii Gita) czy \texttt{pip-audit} (znane podatności CVE w bibliotekach Pythona) można uruchamiać automatycznie w CI przy każdym Pull Requeście.
+    \item \textbf{Zasada najmniejszych uprawnień:} dla zwykłych potoków testowych warto jawnie ograniczyć uprawnienia tokena \texttt{GITHUB\_TOKEN} do odczytu (\texttt{permissions: contents: read}), a uprawnienie zapisu (\texttt{contents: write}) nadawać wyłącznie zadaniu publikującemu wydanie.
 \end{itemize}
 
-\section{Automatyczne wydania (\textit{Releases}) i sumy kontrolne}
+\section{Automatyczne wydania (\textit{Releases}) z tagu i sumy SHA256 (Zadanie 09)}
 
-Gdy projekt osiąga gotowość do publikacji, nie pakujemy plików ręcznie na pulpicie. Nadanie tagu \texttt{v1.0.0} uruchamia potok wydawniczy, który:
+Ręczne pakowanie plików na komputerze programisty i wrzucanie ich na serwer prowadzi do błędów (np. zapomniana flaga kompilacji lub stara wersja dokumentu). Dlatego proces wydawniczy opieramy na **tagu Git** (np. \texttt{v1.0.0}):
+
 \begin{enumerate}[leftmargin=1.5cm]
-    \item Kompiluje program oraz dokumentację (PDF).
-    \item Generuje sumę kontrolną \texttt{SHA256}, dzięki której użytkownik może potwierdzić autentyczność pobranego pliku:
+    \item Programista wypycha tag: \texttt{git push origin v1.0.0}.
+    \item Serwer CI uruchamia dedykowany workflow wyłącznie dla wzorca tagów \texttt{v*.*.*}.
+    \item Potok buduje paczkę z programem (\texttt{kalkulator.tar.gz}) oraz kompiluje aktualne sprawozdanie (\texttt{main.pdf}).
+    \item Dla wszystkich plików generowany jest plik \texttt{SHA256SUMS.txt} umożliwiający odbiorcy weryfikację integralności (\texttt{sha256sum -c SHA256SUMS.txt}).
+    \item Gotowe pliki są automatycznie publikowane jako nowe wydanie (\textit{Release}).
 \end{enumerate}
 
-\begin{lstlisting}[language=bash, caption={Generowanie sum kontrolnych dla paczki wydawniczej}]
-sha256sum kalkulator.tar.gz main.pdf > SHA256SUMS.txt
+\begin{lstlisting}[caption={Kompletny \texttt{.github/workflows/release.yml} pod Zadanie 09}]
+name: Automatyczne wydanie (Release)
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Budowanie paczki C
+        run: make -C projekty_startowe/c_kalkulator all test package
+
+      - name: Instalacja TeX Live i kompilacja PDF
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            latexmk texlive-latex-base texlive-latex-recommended \
+            texlive-latex-extra texlive-fonts-recommended \
+            texlive-lang-polish tex-gyre
+          make report
+
+      - name: Przygotowanie katalogu wydania i sum SHA256
+        run: |
+          mkdir -p dist
+          cp projekty_startowe/c_kalkulator/kalkulator.tar.gz dist/
+          cp szablon_sprawozdania/main.pdf dist/
+          cd dist && sha256sum kalkulator.tar.gz main.pdf > SHA256SUMS.txt
+
+      - name: Publikacja Release (GitHub)
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/kalkulator.tar.gz
+            dist/main.pdf
+            dist/SHA256SUMS.txt
 \end{lstlisting}
 
-\begin{enumerate}[leftmargin=1.5cm, start=3]
-    \item Tworzy obiekt \textit{Release} na platformie (np. przez \texttt{softprops/action-gh-release@v2} na GitHubie lub API Forgejo/GitLaba) i dołącza gotowe pliki.
-\end{enumerate}
+\begin{uwaga}[Publikacja wydania na Forgejo]
+Jeśli korzystasz z serwera Forgejo zamiast GitHuba, ostatni krok realizuje się akcją z ekosystemu Forgejo (np. \texttt{https://code.forgejo.org/forgejo/forgejo-release}) lub bezpośrednio wywołaniem API Forgejo za pomocą \texttt{curl} z tokenem.
+\end{uwaga}
 
 \section{Mapa przewodnika do zadań praktycznych}
-
-Poniższa tabela ułatwi Ci nawigację między lekturą przewodnika a realizacją 10 zadań z katalogu \texttt{zadania/}:
 
 \begin{table}[h]
 \centering
@@ -41,11 +84,11 @@ Zadanie 02 & Lokalny Git Hook (\texttt{commit-msg} / \texttt{pre-commit}) & Rozd
 Zadanie 03 & Automatyzacja budowania z \texttt{Makefile} (projekt C) & Rozdział 2 \\
 Zadanie 04 & Linter (\texttt{ruff}) i testy (\texttt{pytest}) w skrypcie & Rozdział 2 \\
 Zadanie 05 & Pierwszy potok CI (GitHub / Forgejo Actions) & Rozdział 3 i 4 \\
-Zadanie 06 & Kompilacja \LaTeX{} na serwerze i artefakt PDF & Rozdział 3 i 4 \\
+Zadanie 06 & Kompilacja \LaTeX{} na serwerze i artefakt PDF & Rozdział 3 \\
 Zadanie 07 & Macierz budowania (\textit{Matrix}) i \textit{Cache} & Rozdział 3 i 4 \\
 Zadanie 08 & Wieloetapowy \texttt{Dockerfile} w potoku CI & Rozdział 2 i 4 \\
 Zadanie 09 & Automatyczne wydanie (\textit{Release}) z tagu + SHA256 & Rozdział 1 i 5 \\
-Zadanie 10 & Konfiguracja drugiej platformy (GitLab / Woodpecker / itp.) & Rozdział 4 \\
+Zadanie 10 & Konfiguracja drugiej platformy CI/CD & Rozdział 4 \\
 \bottomrule
 \end{tabular}
 \caption{Powiązanie zadań z materiałem przewodnika}

@@ -1,13 +1,13 @@
 \chapter{Przegląd najpopularniejszych platform CI/CD}
 
-W świecie rzeczywistym rzadko mamy wpływ na to, z jakiej platformy korzysta firma lub zespół. Znając mechanizmy jednej z nich, z łatwością odnajdziesz się na pozostałych --- różni się głównie składnia plików konfiguracyjnych. Poniżej zebrano konkretne, gotowe do adaptacji przykłady dla siedmiu najpopularniejszych ekosystemów.
+W praktyce inżynierskiej rzadko wybieramy platformę CI/CD od zera --- zazwyczaj dołączamy do istniejącego ekosystemu firmy lub projektu. Choć składnia plików konfiguracyjnych różni się między dostawcami, fundamenty (wyzwalacze, runnery, kroki, cache, artefakty) pozostają takie same. Poniżej omówiono siedem najpopularniejszych platform wraz z teorią ich działania oraz przykładami dopasowanymi wprost do zadań w tym repozytorium.
 
 \section{GitHub Actions}
 
-Najpopularniejsza obecnie platforma chmurowa. Konfiguracja leży w katalogu \texttt{.github/workflows/*.yml}. Ogromną siłą jest bogaty rynek gotowych akcji (\texttt{uses: ...}).
+\textbf{Architektura i model działania:} GitHub Actions opiera się na zdarzeniach (\textit{event-driven}) w repozytorium. Pliki YAML umieszczone w \texttt{.github/workflows/} definiują potoki złożone z zadań (\texttt{jobs}), które domyślnie uruchamiają się równolegle na świeżych maszynach wirtualnych w chmurze (\texttt{ubuntu-latest}, \texttt{windows-latest}, \texttt{macos-latest}). Największą zaletą platformy jest ogromny ekosystem gotowych, reużywalnych akcji (\texttt{uses: ...}).
 
-\begin{lstlisting}[caption={Przykład \texttt{.github/workflows/ci.yml}: testy Pythona oraz kompilacja \LaTeX{}}]
-name: CI i dokumentacja
+\begin{lstlisting}[caption={Kompletny \texttt{.github/workflows/ci.yml} pod Zadania 05, 07 i 08}]
+name: CI projektu
 
 on:
   push:
@@ -15,137 +15,181 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
-  test-python:
+  build-and-test-c:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kompilacja i testy C
+        run: make -C projekty_startowe/c_kalkulator all test
+      - name: Budowanie i test kontenera Docker
+        run: |
+          docker build -t kalkulator:ci projekty_startowe/c_kalkulator
+          test "$(docker run --rm kalkulator:ci 7 8)" = "15"
+
+  lint-and-test-python:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - run: |
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+          cache-dependency-path: projekty_startowe/py_walidator/requirements.txt
+      - name: Linter i testy jednostkowe
+        run: |
           pip install -r projekty_startowe/py_walidator/requirements.txt
-          pytest projekty_startowe/py_walidator
-
-  build-pdf:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: xu-cheng/latex-action@v3
-        with:
-          root_file: szablon_sprawozdania/main.tex
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sprawozdanie-pdf
-          path: szablon_sprawozdania/main.pdf
+          ruff check projekty_startowe/py_walidator
+          pytest -v projekty_startowe/py_walidator
 \end{lstlisting}
 
 \section{Forgejo / Codeberg Actions (oraz Gitea Actions)}
 
-\textbf{Forgejo} (na którym bazuje m.in. popularny serwis \textbf{Codeberg}) oraz jego protoplasta \textbf{Gitea} oferują mechanizm \textit{Actions} zaprojektowany tak, aby był niemal w pełni kompatybilny z GitHub Actions.
+\textbf{Architektura i model działania:} \textbf{Forgejo} (na którym działa m.in. popularny, niezależny serwis \textbf{Codeberg}) oraz jego protoplasta \textbf{Gitea} oferują system \textit{Actions} zaprojektowany jako otwarty odpowiednik GitHub Actions. Pliki konfiguracyjne mogą leżeć zarówno w \texttt{.forgejo/workflows/}, jak i w \texttt{.github/workflows/} --- dzięki temu ten sam kod działa bez zmian na obu platformach.
+
 \begin{itemize}[leftmargin=1.5cm]
-    \item Pliki mogą znajdować się w \texttt{.forgejo/workflows/} lub \texttt{.github/workflows/} (Forgejo odczytuje oba katalogi).
-    \item Akcje takie jak \texttt{actions/checkout@v4} czy \texttt{actions/upload-artifact@v4} działają analogicznie, o ile runner ma włączoną obsługę artefaktów i dostęp do sieci.
-    \item \textbf{Różnica praktyczna:} na prywatnych serwerach Forgejo często uruchamia się własne, lekkie runnery kontenerowe (\texttt{forgejo-runner}), dlatego warto dokładnie wskazywać obrazy bazowe lub instalować zależności wprost w krokach \texttt{run:}.
+    \item \textbf{Różnice względem GitHuba:} na prywatnych serwerach Forgejo zadania wykonuje \texttt{forgejo-runner} (zwykle w kontenerach Docker na własnym serwerze). Warto unikać ciężkich akcji specyficznych wyłącznie dla chmury GitHuba i preferować standardowe polecenia powłoki (\texttt{run:}).
+    \item \textbf{Wskazówka do Zadania 08:} jeśli runner Forgejo działa wewnątrz kontenera bez dostępu do demona Docker (\textit{Docker-in-Docker}), budowanie obrazu przetestuj lokalnie i opisz w sprawozdaniu.
 \end{itemize}
 
 \section{GitLab CI/CD}
 
-\textbf{GitLab} to kompletna platforma DevOps, bardzo popularna zarówno w chmurze, jak i w instalacjach firmowych (\textit{self-hosted}). Cała konfiguracja mieści się w pojedynczym pliku \texttt{.gitlab-ci.yml} w katalogu głównym.
+\textbf{Architektura i model działania:} GitLab jest kompletną platformą DevOps z wbudowanym rejestrem kontenerów i potokami definiowanymi w pojedynczym pliku \texttt{.gitlab-ci.yml} w katalogu głównym. Zamiast luźnych plików workflow, GitLab grupuje zadania w \textbf{etapy} (\texttt{stages:}) wykonywane sekwencyjnie (zadania w ramach jednego etapu biegną równolegle). Każdy job uruchamia się wprost wewnątrz wskazanego obrazu kontenera (\texttt{image:}).
 
-\begin{lstlisting}[caption={Przykład \texttt{.gitlab-ci.yml}: etapy testowania i kompilacji \LaTeX{}}]
+\begin{lstlisting}[caption={Kompletny \texttt{.gitlab-ci.yml} dla testów, C i \LaTeX{} (Zadanie 10)}]
 stages:
   - test
   - docs
 
-test_app:
+test_c:
+  stage: test
+  image: gcc:13-bookworm
+  script:
+    - make -C projekty_startowe/c_kalkulator all test
+
+test_python:
   stage: test
   image: python:3.12-slim
+  cache:
+    key: pip-cache
+    paths:
+      - .cache/pip
+  variables:
+    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
   script:
     - pip install -r projekty_startowe/py_walidator/requirements.txt
-    - pytest projekty_startowe/py_walidator
+    - ruff check projekty_startowe/py_walidator
+    - pytest -v projekty_startowe/py_walidator
 
-compile_latex:
+build_pdf:
   stage: docs
   image: texlive/texlive:latest
   script:
-    - cd szablon_sprawozdania
-    - latexmk -pdf -interaction=nonstopmode main.tex
+    - make report
   artifacts:
     paths:
       - szablon_sprawozdania/main.pdf
-    expire_in: 14 days
+    expire_in: 30 days
 \end{lstlisting}
 
 \section{Bitbucket Pipelines}
 
-Rozwiązanie firmy Atlassian (ściśle zintegrowane z Jirą). Konfiguracja znajduje się w pliku \texttt{bitbucket-pipelines.yml}. Domyślnie każdy krok (\texttt{step}) uruchamia się we wskazanym kontenerze Docker.
+\textbf{Architektura i model działania:} Rozwiązanie firmy Atlassian, mocno zintegrowane z Jirą i Trello. Konfiguracja znajduje się w pliku \texttt{bitbucket-pipelines.yml}. Podobnie jak w GitLabie, każdy krok (\texttt{step}) wykonuje się w kontenerze Docker. Bitbucket udostępnia wbudowane, predefiniowane mechanizmy pamięci podręcznej (\texttt{caches: [pip]}) oraz przejrzyste rozróżnienie na gałęzie (\texttt{branches:}) i tagi (\texttt{tags:}).
 
-\begin{lstlisting}[caption={Przykład \texttt{bitbucket-pipelines.yml} z pamięcią podręczną i artefaktem}]
-image: python:3.12
+\begin{lstlisting}[caption={Przykład \texttt{bitbucket-pipelines.yml} (Zadanie 10)}]
+image: python:3.12-slim
 
 pipelines:
   default:
     - step:
-        name: Testy jednostkowe
+        name: Testy Python i Ruff
         caches:
           - pip
         script:
           - pip install -r projekty_startowe/py_walidator/requirements.txt
-          - pytest projekty_startowe/py_walidator
+          - ruff check projekty_startowe/py_walidator
+          - pytest -v projekty_startowe/py_walidator
     - step:
-        name: Kompilacja PDF
+        name: Kompilacja C
+        image: gcc:13-bookworm
+        script:
+          - make -C projekty_startowe/c_kalkulator all test
+    - step:
+        name: Kompilacja sprawozdania PDF
         image: texlive/texlive:latest
         script:
-          - cd szablon_sprawozdania && latexmk -pdf main.tex
+          - make report
         artifacts:
           - szablon_sprawozdania/main.pdf
 \end{lstlisting}
 
 \section{Woodpecker CI}
 
-\textbf{Woodpecker CI} to lekki, otwartoźródłowy serwer CI wywodzący się z Drone CI, niezwykle popularny w połączeniu z Codebergiem i Forgejo. Każdy krok jest osobnym kontenerem współdzielącym katalog roboczy.
+\textbf{Architektura i model działania:} \textbf{Woodpecker CI} to lekki, otwartoźródłowy serwer CI wywodzący się z Drone CI, niezwykle popularny w ekosystemie Codeberg / Forgejo / self-hosting. Jego filozofia jest maksymalnie prosta: \textbf{każdy krok to czysty kontener}, a wszystkie kroki współdzielą ten sam katalog roboczy (wolumen z kodem repozytorium). Nie ma tu ukrytych wtyczek ani skomplikowanych skryptów --- liczy się czysty obraz i komendy powłoki w pliku \texttt{.woodpecker.yml}.
 
-\begin{lstlisting}[caption={Przykład \texttt{.woodpecker.yml}}]
+\begin{lstlisting}[caption={Przykład \texttt{.woodpecker.yml} (Zadanie 10)}]
 when:
-  - event: push
-    branch: main
+  - event: [push, pull_request]
 
 steps:
-  - name: test
+  - name: build-c
+    image: gcc:13-bookworm
+    commands:
+      - make -C projekty_startowe/c_kalkulator all test
+
+  - name: test-python
     image: python:3.12-slim
     commands:
       - pip install -r projekty_startowe/py_walidator/requirements.txt
-      - pytest projekty_startowe/py_walidator
+      - ruff check projekty_startowe/py_walidator
+      - pytest -v projekty_startowe/py_walidator
 
-  - name: build-c
-    image: gcc:13
+  - name: build-pdf
+    image: texlive/texlive:latest
     commands:
-      - make -C projekty_startowe/c_kalkulator all test
+      - make report
 \end{lstlisting}
 
 \section{Jenkins}
 
-\textbf{Jenkins} to weteran automatyzacji, nadal wszechobecny w dużych przedsiębiorstwach i projektach legacy. Nowoczesne konfiguracje zapisuje się jako kod w pliku \texttt{Jenkinsfile} (składnia \textit{Declarative Pipeline} oparta na języku Groovy).
+\textbf{Architektura i model działania:} \textbf{Jenkins} to klasyczny, samodzielnie hostowany serwer automatyzacji (architektura Controller + Agents), wciąż powszechny w dużych firmach i środowiskach korporacyjnych. W przeciwieństwie do powyższych platform YAML-owych, Jenkins używa pliku \texttt{Jenkinsfile} opartego na języku \textbf{Groovy} (składnia \textit{Declarative Pipeline}). Ogromną zaletą Jenkinsa jest elastyczność i tysiące wtyczek; wadą --- konieczność utrzymania samego serwera i jego aktualizacji.
 
-\begin{lstlisting}[caption={Przykład \texttt{Jenkinsfile} (Declarative Pipeline)}]
+\begin{lstlisting}[caption={Przykład \texttt{Jenkinsfile} z blokiem \texttt{post} i archiwizacją PDF (Zadanie 10)}]
 pipeline {
     agent any
     stages {
-        stage('Build') {
+        stage('Build & Test C') {
             steps {
-                sh 'make -C projekty_startowe/c_kalkulator all'
+                sh 'make -C projekty_startowe/c_kalkulator all test'
             }
         }
-        stage('Test') {
+        stage('Test Python') {
             steps {
-                sh 'make -C projekty_startowe/c_kalkulator test'
+                sh '''
+                    python3 -m venv .venv
+                    . .venv/bin/activate
+                    pip install -r projekty_startowe/py_walidator/requirements.txt
+                    ruff check projekty_startowe/py_walidator
+                    pytest -v projekty_startowe/py_walidator
+                '''
+            }
+        }
+        stage('Build LaTeX') {
+            steps {
+                sh 'make report'
             }
         }
     }
     post {
         always {
-            archiveArtifacts artifacts: 'projekty_startowe/c_kalkulator/kalkulator',
+            archiveArtifacts artifacts: 'szablon_sprawozdania/main.pdf',
                              allowEmptyArchive: true
         }
     }
@@ -154,16 +198,37 @@ pipeline {
 
 \section{Cloudflare (Pages i Workers Builds)}
 
-\textbf{Cloudflare} nie jest klasycznym serwerem ogólnego CI, lecz potężną platformą chmurową do automatycznego budowania i wdrażania stron statycznych oraz aplikacji brzegowych (\textit{Edge}). Po podpięciu repozytorium GitHub/GitLab każdy \texttt{push} automatycznie buduje projekt i publikuje go w globalnej sieci CDN, a dla każdego Pull Requesta tworzy osobny adres podglądu (\textit{Preview URL}).
+\textbf{Architektura i model działania:} \textbf{Cloudflare} reprezentuje inne podejście niż ogólne serwery CI --- jest to platforma brzegowa (\textit{Edge}) do automatycznego budowania i publikowania stron statycznych oraz aplikacji serwerless w globalnej sieci CDN. Po podpięciu repozytorium GitHub/GitLab każdy \texttt{push} uruchamia budowanie, a każdy Pull Request otrzymuje własny, tymczasowy adres podglądu (\textit{Preview URL}).
 
-\begin{lstlisting}[caption={Konfiguracja \texttt{wrangler.toml} dla Cloudflare Workers / Pages}]
-name = "moje-sprawozdanie-ci"
+\begin{lstlisting}[caption={Konfiguracja \texttt{wrangler.toml} dla publikacji statycznej na Cloudflare}]
+name = "nba-sprawozdanie"
 compatibility_date = "2026-01-01"
 
 [assets]
 directory = "./public"
 \end{lstlisting}
 
-\begin{wskazowka}[GitHub Actions + Cloudflare]
-Częstym wzorcem jest kompilacja dokumentacji lub strony statycznej w GitHub Actions (np. wygenerowanie PDF lub strony HTML z Markdowna), a następnie automatyczne wdrożenie katalogu wynikowego na Cloudflare Pages za pomocą akcji \texttt{cloudflare/wrangler-action}.
+\begin{wskazowka}[Wzorzec hybrydowy: GitHub Actions + Cloudflare]
+Cloudflare Pages nie posiada wbudowanego pakietu TeX Live do kompilacji \LaTeX{}. W praktyce bardzo często łączy się oba światy: GitHub Actions kompiluje dokument \texttt{main.pdf} do katalogu \texttt{public/}, a następnie ostatni krok potoku publikuje ten katalog na Cloudflare przy użyciu akcji \texttt{cloudflare/wrangler-action@v3} i sekretu \texttt{CLOUDFLARE\_API\_TOKEN}.
 \end{wskazowka}
+
+\section{Porównanie platform w pigułce}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+\textbf{Platforma} & \textbf{Plik konfiguracyjny} & \textbf{Język} & \textbf{Model uruchomienia} & \textbf{Główny atut} \\
+\midrule
+GitHub Actions & \texttt{.github/workflows/*.yml} & YAML & VM / kontenery & Ekosystem akcji \\
+Forgejo / Codeberg & \texttt{.forgejo/} lub \texttt{.github/} & YAML & Kontenery / własny runner & Otwartość i kompatybilność \\
+GitLab CI/CD & \texttt{.gitlab-ci.yml} & YAML & Kontenery (\texttt{image:}) & Kompletny DevOps \\
+Bitbucket Pipelines & \texttt{bitbucket-pipelines.yml} & YAML & Kontenery per-step & Integracja z Jirą \\
+Woodpecker CI & \texttt{.woodpecker.yml} & YAML & Czyste kontenery & Prostota i szybkość \\
+Jenkins & \texttt{Jenkinsfile} & Groovy & Controller + Agent & Pełna kontrola on-prem \\
+Cloudflare & \texttt{wrangler.toml} / Panel & TOML & Edge Build & Błyskawiczny deploy CDN \\
+\bottomrule
+\end{tabular}
+\caption{Zestawienie porównawcze omawianych platform}
+\end{table}

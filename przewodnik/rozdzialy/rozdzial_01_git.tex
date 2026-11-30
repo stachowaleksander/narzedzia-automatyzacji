@@ -1,58 +1,136 @@
 \chapter{Kontrola wersji jako fundament automatyzacji}
 
-Automatyzacja oprogramowania nie zaczyna się na serwerze CI/CD --- zaczyna się w chwili, gdy kod trafia pod kontrolę systemu \textbf{Git}. Nowoczesne narzędzia budujące i wdrożeniowe reagują na zdarzenia w repozytorium: wypchnięcie gałęzi (\texttt{push}), otwarcie żądania scalenia (\texttt{Pull Request} / \texttt{Merge Request}) czy nadanie etykiety wersji (\texttt{tag}). Jeśli historia repozytorium jest chaotyczna, automatyzacja również staje się krucha.
+Automatyzacja oprogramowania nie zaczyna się na serwerze CI/CD --- zaczyna się w chwili, gdy kod trafia pod kontrolę systemu \textbf{Git}. Nowoczesne platformy budujące i wdrożeniowe reagują bezpośrednio na zdarzenia w repozytorium: wypchnięcie gałęzi (\texttt{push}), otwarcie żądania scalenia (\textit{Pull Request} / \textit{Merge Request}) czy nadanie etykiety wersji (\texttt{tag}). Jeśli historia repozytorium jest chaotyczna, a do Gita trafiają pliki tymczasowe lub sekrety, nawet najlepszy potok CI staje się kruchy i nieprzewidywalny.
 
-\section{Przepływ pracy i higiena repozytorium}
+\section{Przepływ pracy na gałęziach i porządkowanie historii}
 
-W praktyce inżynierskiej rzadko pracuje się bezpośrednio na głównej gałęzi (\texttt{main}). Standardem jest tworzenie krótkich gałęzi tematycznych (\textit{feature branches}):
+W praktyce inżynierskiej główna gałąź (\texttt{main}) powinna zawsze zawierać stan gotowy do zbudowania i przetestowania. Nowe funkcje, poprawki czy zmiany w dokumentacji rozwijamy na krótkich gałęziach tematycznych (\textit{feature branches}), np. \texttt{feature/opis-srodowiska} lub \texttt{fix/walidacja-hasla}.
 
-\begin{lstlisting}[language=bash, caption={Praca na gałęzi tematycznej i porządkowanie historii}]
-# Utworzenie i przełączenie na nową gałąź
-git switch -c feature/walidacja-hasla
+\begin{lstlisting}[language=bash, caption={Kompletny cykl pracy na gałęzi tematycznej (Zadanie 01)}]
+# 1. Utworzenie i przełączenie na nową gałąź
+git switch -c feature/opis-srodowiska
 
-# Praca i zapis zmian (Conventional Commits)
-git add src/validator.py
-git commit -m "feat(validator): dodanie sprawdzania długości hasła"
+# 2. Praca i zapis logicznych zmian zgodnie z Conventional Commits
+git add szablon_sprawozdania/main.tex
+git commit -m "docs(report): uzupełnienie danych studenta"
 
-# Aktualizacja gałęzi względem aktualnego main (liniowa historia)
+# 3. Pobranie zmian z serwera i przepisanie naszej gałęzi na aktualny main
 git fetch origin
 git rebase origin/main
+
+# 4. Powrót na main, scalenie (fast-forward) i wypchnięcie
+git switch main
+git merge feature/opis-srodowiska
+git push origin main
 \end{lstlisting}
 
-\subsection{Conventional Commits i wersjonowanie semantyczne (SemVer)}
+\subsection{Kiedy \texttt{merge}, a kiedy \texttt{rebase}?}
 
-Ustandaryzowane opisy zmian pozwalają maszynom automatycznie generować listy zmian (\texttt{CHANGELOG.md}) oraz podbijać numery wersji:
 \begin{itemize}[leftmargin=1.5cm]
-    \item \texttt{feat: ...} --- nowa funkcjonalność (podbija wersję \textsc{minor}: \texttt{1.2.0} $\rightarrow$ \texttt{1.3.0}),
-    \item \texttt{fix: ...} --- poprawka błędu (podbija wersję \textsc{patch}: \texttt{1.2.0} $\rightarrow$ \texttt{1.2.1}),
-    \item \texttt{ci: ...} / \texttt{build: ...} --- zmiany w potokach CI/CD lub skryptach budujących,
-    \item \texttt{docs: ...} --- zmiany wyłącznie w dokumentacji (często pomijane w ciężkich testach).
+    \item \textbf{\texttt{git merge}:} tworzy dodatkowy commit scalający z dwoma rodzicami. Zachowuje pełną, nieliniową historię rozgałęzień. Bezpieczny zawsze, ale w dużych zespołach potrafi zamienić graf commitów w trudny do czytania ,,makaron''.
+    \item \textbf{\texttt{git rebase}:} odtwarza Twoje commity jeden po drugim na szczycie aktualnej gałęzi \texttt{main}. Daje czystą, liniową historię, bardzo czytelną podczas audytu i automatycznego generowania list zmian.
 \end{itemize}
 
-\begin{wskazowka}[Tagi jako wyzwalacze wydań]
-Tag \texttt{v1.0.0} utworzony poleceniem \texttt{git tag -a v1.0.0 -m "Wydanie 1.0.0"} i wysłany przez \texttt{git push origin v1.0.0} jest najpopularniejszym sygnałem dla serwera CI/CD do zbudowania paczki produkcyjnej i opublikowania jej w sekcji \textit{Releases}.
-\end{wskazowka}
+\begin{uwaga}[Złota zasada \texttt{git rebase}]
+Nigdy nie wykonuj \texttt{rebase} na gałęzi, z której korzystają już inne osoby (np. na współdzielonym \texttt{main}), ponieważ \texttt{rebase} zmienia identyfikatory SHA-1 commitów. Stosuj go wyłącznie na własnych gałęziach roboczych przed scaleniem.
+\end{uwaga}
 
-\section{Plik \texttt{.gitignore} i ochrona przed śmieciami}
+\section{Conventional Commits i wersjonowanie semantyczne (SemVer)}
 
-Do repozytorium trafiają wyłącznie \textbf{źródła}, a nie produkty budowania (\texttt{*.o}, \texttt{*.pdf}, \texttt{node\_modules/}, \texttt{.venv/}) ani tym bardziej klucze prywatne i pliki \texttt{.env}. Zasada jest prosta: jeśli plik można wygenerować jednym poleceniem z kodów źródłowych, nie powinien leżeć w Gicie.
+Ustandaryzowane komunikaty commitów nie są wyłącznie kwestią estetyki --- pozwalają narzędziom automatycznym rozpoznawać charakter zmian, generować \texttt{CHANGELOG.md} oraz automatycznie wyliczać kolejny numer wersji w standardzie \textbf{Semantic Versioning} (\texttt{MAJOR.MINOR.PATCH}).
 
-\section{Lokalne haki Gita (\texttt{Git Hooks})}
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Prefiks} & \textbf{Znaczenie} & \textbf{Wpływ na SemVer} \\
+\midrule
+\texttt{feat:} & Nowa funkcjonalność dla użytkownika & Podbija \textsc{minor} (\texttt{1.2.0} $\rightarrow$ \texttt{1.3.0}) \\
+\texttt{fix:} & Naprawa błędu w kodzie & Podbija \textsc{patch} (\texttt{1.2.0} $\rightarrow$ \texttt{1.2.1}) \\
+\texttt{docs:} & Zmiany wyłącznie w dokumentacji & Brak wpływu \\
+\texttt{ci:} / \texttt{build:} & Zmiany w potokach CI lub \texttt{Makefile} & Brak wpływu \\
+\texttt{refactor:} & Refaktoryzacja bez zmiany zachowania & Brak wpływu \\
+\texttt{chore:} & Prace porządkowe (np. \texttt{.gitignore}) & Brak wpływu \\
+\texttt{feat!:} & Zmiana łamiąca kompatybilność wsteczną & Podbija \textsc{major} (\texttt{1.2.0} $\rightarrow$ \texttt{2.0.0}) \\
+\bottomrule
+\end{tabular}
+\caption{Najważniejsze typy w specyfikacji Conventional Commits}
+\end{table}
 
-Zanim kod w ogóle opuści komputer programisty, Git potrafi automatycznie uruchomić lokalny skrypt. Haki znajdują się w ukrytym katalogu \texttt{.git/hooks/} (nie są domyślnie wersjonowane, dlatego w projektach często trzyma się je w katalogu np. \texttt{scripts/hooks/} i kopiuje lub konfiguruje przez \texttt{git config core.hooksPath}).
+\subsection{Tagi lekkie vs tagi opisowe (Zadania 01 i 09)}
 
-\begin{lstlisting}[language=bash, caption={Przykład prostego haka \texttt{commit-msg} wymuszającego prefiks}]
+W Git rozróżniamy dwa rodzaje tagów. \textbf{Tag lekki} (\texttt{git tag v1.0.0}) to jedynie wskaźnik na commit. \textbf{Tag opisowy} (\textit{annotated tag}) jest pełnoprawnym obiektem w bazie Gita przechowującym autora, datę i komentarz --- i to właśnie jego używamy w automatyzacji wydań:
+
+\begin{lstlisting}[language=bash, caption={Tworzenie i wypychanie tagu opisowego}]
+git tag -a v1.0.0 -m "Wydanie 1.0.0: gotowy kalkulator i sprawozdanie"
+git push origin v1.0.0
+\end{lstlisting}
+
+\section{Plik \texttt{.gitignore} i ochrona repozytorium przed śmieciami}
+
+Repozytorium powinno przechowywać wyłącznie \textbf{źródła}, nigdy produkty kompilacji (\texttt{*.o}, \texttt{*.pdf}, \texttt{build/}) ani dane poufne (\texttt{.env}, \texttt{*.key}). Jeśli plik został już wcześniej dodany do historii, samo dopisanie go do \texttt{.gitignore} nie wystarczy --- należy usunąć go z indeksu Gita poleceniem \texttt{git rm --cached nazwa\_pliku}.
+
+\section{Lokalne haki Gita (\texttt{Git Hooks}) --- wsparcie dla Zadania 02}
+
+Haki Gita to skrypty uruchamiane automatycznie przez lokalnego klienta Git przed lub po określonych operacjach. Pozwalają wyłapać błędy zanim jeszcze trafią na serwer CI (co oszczędza czas i minuty na runnerach).
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Nazwa haka} & \textbf{Moment uruchomienia} & \textbf{Typowe zastosowanie} \\
+\midrule
+\texttt{pre-commit} & Przed utworzeniem commita & Linter, blokowanie plików \texttt{.env} i dużych binariów \\
+\texttt{commit-msg} & Po wpisaniu wiadomości commita & Walidacja formatu Conventional Commits \\
+\texttt{pre-push} & Przed wysłaniem zmian na serwer & Uruchomienie szybkich testów jednostkowych \\
+\bottomrule
+\end{tabular}
+\caption{Najpopularniejsze haki po stronie klienta Git}
+\end{table}
+
+Domyślnie haki leżą w nieśledzonym katalogu \texttt{.git/hooks/}. Aby wersjonować je razem z projektem i dzielić z zespołem, umieszczamy je w repozytorium (np. w \texttt{scripts/hooks/}) i przełączamy ścieżkę konfiguracją:
+\begin{center}
+    \texttt{git config core.hooksPath scripts/hooks}
+\end{center}
+
+\begin{lstlisting}[language=bash, caption={Kompletny hak \texttt{scripts/hooks/commit-msg} (Zadanie 02)}]
 #!/usr/bin/env bash
+set -euo pipefail
+
 MSG_FILE="$1"
 FIRST_LINE=$(head -n 1 "$MSG_FILE")
+PATTERN="^(feat|fix|docs|ci|build|refactor|chore)(\([a-zA-Z0-9_-]+\))?!?: .+"
 
-if ! echo "$FIRST_LINE" | grep -qE "^(feat|fix|docs|ci|build|chore)(\(.+\))?: .+"; then
-  echo "BŁĄD: Komunikat commita nie spełnia konwencji Conventional Commits!"
-  echo "Przykład: feat(ci): dodanie kompilacji LaTeX"
+if [[ ! "$FIRST_LINE" =~ $PATTERN ]]; then
+  echo "BŁĄD: Niepoprawny format komunikatu commita!" >&2
+  echo "Otrzymano: $FIRST_LINE" >&2
+  echo "Wymagany format: <typ>(opcjonalny-zakres): opis" >&2
+  echo "Przykład: feat(ci): dodanie kompilacji LaTeX" >&2
   exit 1
 fi
 \end{lstlisting}
 
-\begin{uwaga}[Prawa wykonywania]
-Aby Git uruchomił dowolny plik w \texttt{.git/hooks/}, skrypt musi mieć nadane prawo wykonywania (\texttt{chmod +x .git/hooks/commit-msg}) oraz poprawną linię shebang (\texttt{\#!/usr/bin/env bash}) na samym początku.
-\end{uwaga}
+\begin{lstlisting}[language=bash, caption={Dodatkowy hak \texttt{scripts/hooks/pre-commit} blokujący \texttt{.env} i pliki > 2 MB}]
+#!/usr/bin/env bash
+set -euo pipefail
+
+MAX_BYTES=$((2 * 1024 * 1024))
+
+while IFS= read -r -d '' file; do
+  if [[ "$(basename "$file")" == .env* ]]; then
+    echo "BŁĄD: Wykryto plik środowiskowy '$file' - nie commituj sekretów!" >&2
+    exit 1
+  fi
+  if [[ -f "$file" ]]; then
+    size=$(wc -c < "$file")
+    if (( size > MAX_BYTES )); then
+      echo "BŁĄD: Plik '$file' przekracza 2 MB ($size bajtów)." >&2
+      exit 1
+    fi
+  fi
+done < <(git diff --cached --name-only -z --diff-filter=ACM)
+\end{lstlisting}
+
+\begin{wskazowka}[Uprawnienia wykonywania]
+Każdy skrypt haka musi mieć nadane prawo wykonywania (\texttt{chmod +x scripts/hooks/*}). Git zapisuje bit wykonywalności w historii, więc po sklonowaniu na innym Linuksie uprawnienia zostaną zachowane.
+\end{wskazowka}

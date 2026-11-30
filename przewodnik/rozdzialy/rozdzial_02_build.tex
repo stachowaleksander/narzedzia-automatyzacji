@@ -1,18 +1,25 @@
-\chapter{Narzędzia budowania lokalnego}
+\chapter{Narzędzia budowania lokalnego i konteneryzacja}
 
-Zanim zlecimy serwerowi CI/CD kompilację programu, uruchomienie testów czy złożenie dokumentu PDF, cały proces musi dać się powtarzalnie wykonać \textbf{jednym poleceniem} lokalnie. Jeśli budowanie wymaga ręcznego przeklikiwania pięciu okienek, potok na serwerze również będzie trudny w utrzymaniu.
+Zanim zlecimy serwerowi CI/CD kompilację programu, uruchomienie testów czy złożenie dokumentu PDF, cały proces musi dać się powtarzalnie wykonać \textbf{jednym poleceniem} lokalnie. Jeśli budowanie projektu wymaga ręcznego wpisywania pięciu komend i pamiętania o flagach, utrzymanie potoku na serwerze szybko stanie się koszmarem.
 
-\section{GNU Make --- klasyk, który nie starzeje się}
+\section{GNU Make --- graf zależności i uniwersalny interfejs (Zadanie 03)}
 
-Narzędzie \texttt{make} czyta plik \texttt{Makefile} i wykonuje reguły według zależności czasowych plików. Choć powstało z myślą o języku C, dziś służy jako uniwersalny ,,interfejs'' projektu --- niezależnie od tego, czy pod spodem działa Python, Go, Node.js czy \LaTeX.
+Narzędzie \texttt{make} analizuje plik \texttt{Makefile}, buduje graf zależności między plikami źródłowymi a wynikowymi i porównuje ich znaczniki czasu modyfikacji. Jeśli plik źródłowy nie zmienił się od ostatniej kompilacji, \texttt{make} nie wykonuje zbędnej pracy.
 
-\begin{lstlisting}[language=make, caption={Uniwersalny \texttt{Makefile} dla projektu w C z celami pomocniczymi}]
+Kluczowe elementy poprawnego pliku \texttt{Makefile}:
+\begin{itemize}[leftmargin=1.5cm]
+    \item \textbf{Zmienne (\texttt{:=} vs \texttt{=}):} operator \texttt{:=} wylicza wartość od razu w momencie definicji (zalecane), natomiast \texttt{=} robi to leniwie przy każdym użyciu.
+    \item \textbf{Zmienne automatyczne:} \texttt{\$@} oznacza nazwę celu (po lewej stronie dwukropka), \texttt{\$<} pierwszą zależność, a \texttt{\$\^} wszystkie zależności.
+    \item \textbf{Cele pozorne (\texttt{.PHONY}):} deklaracja \texttt{.PHONY: all test clean package} informuje \texttt{make}, że nie są to nazwy plików na dysku (gdyby w katalogu istniał plik o nazwie \texttt{clean}, bez \texttt{.PHONY} reguła by nie zadziałała).
+\end{itemize}
+
+\begin{lstlisting}[language=make, caption={Praktyczny \texttt{Makefile} dla projektu \texttt{c\_kalkulator} (Zadanie 03)}]
 CC      := gcc
 CFLAGS  := -Wall -Wextra -O2
 TARGET  := kalkulator
-SRCS    := main.c math_utils.c
+SRCS    := main.c
 
-.PHONY: all test clean package
+.PHONY: all test package clean
 
 all: $(TARGET)
 
@@ -20,7 +27,9 @@ $(TARGET): $(SRCS)
 	$(CC) $(CFLAGS) -o $@ $^
 
 test: $(TARGET)
-	./$(TARGET) 2 3 | grep -q "5"
+	@./$(TARGET) 2 3 | grep -qx "5"
+	@./$(TARGET) -4 10 | grep -qx "6"
+	@echo "Wszystkie testy C zakończone sukcesem."
 
 package: $(TARGET)
 	tar -czf $(TARGET).tar.gz $(TARGET)
@@ -29,45 +38,70 @@ clean:
 	rm -f $(TARGET) $(TARGET).tar.gz *.o
 \end{lstlisting}
 
-\begin{uwaga}[Tabulatory w \texttt{Makefile}]
-Wcięcia pod regułami w pliku \texttt{Makefile} \textbf{muszą} być znakami tabulacji (\texttt{TAB}), a nie spacjami. To najczęstszy błąd początkujących (\texttt{missing separator}).
+\begin{uwaga}[Tabulatory i flaga \texttt{-C}]
+Wcięcia pod regułami w \texttt{Makefile} \textbf{muszą} być znakami tabulacji (\texttt{TAB}), a nie spacjami. Aby uruchomić \texttt{Makefile} znajdujący się w podkatalogu bez ręcznego używania \texttt{cd}, stosujemy flagę \texttt{-C}, np. \texttt{make -C projekty\_startowe/c\_kalkulator all test}.
 \end{uwaga}
 
-\section{Automatyzacja w Pythonie: środowiska, testy i lintery}
+\section{Automatyzacja w Pythonie: \texttt{venv}, linter i testy (Zadanie 04)}
 
-W projektach skryptowych i backendowych nie kompilujemy kodu do pliku binarnego, lecz automatyzujemy weryfikację jakości:
-\begin{itemize}[leftmargin=1.5cm]
-    \item \textbf{Środowisko izolowane (\texttt{venv}):} oddziela zależności projektu od systemu operacyjnego.
-    \item \textbf{Linter / Formatter (\texttt{ruff}, \texttt{flake8}):} wyłapuje błędy składni, nieużywane zmienne i niespójne formatowanie w ułamku sekundy.
-    \item \textbf{Testy jednostkowe (\texttt{pytest}):} weryfikują logikę biznesową po każdej zmianie.
-\end{itemize}
+W językach interpretowanych (Python, JavaScript) nie tworzymy binarki, ale równie rygorystycznie automatyzujemy weryfikację jakości:
+\begin{enumerate}[leftmargin=1.5cm]
+    \item \textbf{Izolacja zależności (\texttt{venv}):} pozwala zachować identyczne wersje bibliotek jak na serwerze CI, bez zaśmiecania Pythona systemowego.
+    \item \textbf{Analiza statyczna (\texttt{ruff}):} błyskawicznie wykrywa błędy składniowe, nieużywane importy, martwy kod i odstępstwa od stylu PEP 8.
+    \item \textbf{Testy jednostkowe (\texttt{pytest}):} automatycznie odnajdują pliki \texttt{test\_*.py} oraz funkcje \texttt{test\_*()} i weryfikują warunki \texttt{assert}.
+\end{enumerate}
 
-\begin{lstlisting}[language=bash, caption={Lokalny skrypt weryfikujący jakość kodu przed wysłaniem}]
+\begin{lstlisting}[language=bash, caption={Odporny skrypt weryfikacji lokalnej \texttt{check.sh} (Zadanie 04)}]
 #!/usr/bin/env bash
 set -euo pipefail
 
-python3 -m venv .venv
+# Przejście do katalogu, w którym leży ten skrypt
+cd "$(dirname "$0")"
+
+if [[ ! -d .venv ]]; then
+  python3 -m venv .venv
+fi
+
 source .venv/bin/activate
 pip install -q -r requirements.txt
 
+echo "==> Uruchamianie lintera ruff..."
 ruff check .
+
+echo "==> Uruchamianie testów pytest..."
 pytest -v
 \end{lstlisting}
 
-\section{Konteneryzacja budowania (Docker)}
+\begin{wskazowka}[Dlaczego \texttt{set -euo pipefail}?]
+Flaga \texttt{-e} przerywa skrypt natychmiast po pierwszym błędzie, \texttt{-u} traktuje odwołanie do niezdefiniowanej zmiennej jako błąd, a \texttt{-o pipefail} sprawia, że błąd w środku potoku (\texttt{cmd1 | cmd2}) nie jest maskowany przez sukces ostatniego polecenia. To absolutny standard skryptów automatyzujących.
+\end{wskazowka}
 
-Częstym problemem w pracy zespołowej jest klasyczne ,,u mnie działa''. Kontener Docker zamyka kompilator, biblioteki oraz narzędzia w jednym, niezmiennym obrazie. Szczególnie użyteczne w automatyzacji są \textbf{obrazy wieloetapowe} (\textit{multi-stage builds}): pierwszy etap kompiluje aplikację (ciężki obraz z kompilatorem), a drugi kopiuje wyłącznie gotowy plik wykonywalny do lekkiego obrazu uruchomieniowego.
+\section{Konteneryzacja budowania: wieloetapowy Docker (Zadanie 08)}
 
-\begin{lstlisting}[language=bash, caption={Wieloetapowy \texttt{Dockerfile} dla aplikacji C}]
-# Etap 1: Środowisko budowania
+Klasyczny problem ,,u mnie działa'' wynika z różnic w wersjach kompilatorów, bibliotek systemowych lub zmiennych środowiskowych. Kontener Docker rozwiązuje go, zamykając środowisko budowania w pliku \texttt{Dockerfile}.
+
+\subsection{Dlaczego obrazy wieloetapowe (\textit{Multi-stage builds})?}
+
+Obraz z pełnym kompilatorem GCC (\texttt{gcc:13-bookworm}) zajmuje ponad \textbf{1,4 GB}, ponieważ zawiera nagłówki, narzędzia debugujące i łańcuch budowania. W produkcji (lub w obrazie uruchamianym przez użytkownika) potrzebujemy wyłącznie samego pliku binarnego. Wieloetapowy \texttt{Dockerfile} pozwala skompilować program w ciężkim obrazie w etapie 1, a następnie skopiować sam wynik do lekkiego obrazu bazowego w etapie 2 (\texttt{debian:bookworm-slim} ok. 80 MB lub \texttt{alpine} ok. 8 MB).
+
+\begin{lstlisting}[language=bash, caption={Wieloetapowy \texttt{Dockerfile} dla \texttt{c\_kalkulator} (Zadanie 08)}]
+# Etap 1: Środowisko budowania i testów
 FROM gcc:13-bookworm AS builder
 WORKDIR /src
-COPY . .
-RUN make all
+COPY Makefile main.c ./
+RUN make all test
 
-# Etap 2: Lekki obraz uruchomieniowy
+# Etap 2: Minimalny obraz uruchomieniowy
 FROM debian:bookworm-slim
 WORKDIR /app
 COPY --from=builder /src/kalkulator /app/kalkulator
 ENTRYPOINT ["/app/kalkulator"]
 \end{lstlisting}
+
+\begin{wskazowka}[Weryfikacja kontenera w CI]
+Po zbudowaniu obrazu poleceniem \texttt{docker build -t kalkulator:ci projekty\_startowe/c\_kalkulator}, możesz przetestować sam kontener jak zwykłą komendę:
+\begin{center}
+    \texttt{docker run --rm kalkulator:ci 7 8}
+\end{center}
+Flaga \texttt{--rm} automatycznie usuwa zatrzymany kontener po zakończeniu działania.
+\end{wskazowka}
