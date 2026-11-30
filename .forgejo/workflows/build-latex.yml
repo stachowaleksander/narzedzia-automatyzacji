@@ -1,0 +1,55 @@
+name: Kompilacja LaTeX (Forgejo)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "przewodnik/**"
+      - "szablon_sprawozdania/**"
+      - ".forgejo/workflows/build-latex.yml"
+  pull_request:
+    branches: [ main ]
+    paths:
+      - "przewodnik/**"
+      - "szablon_sprawozdania/**"
+  workflow_dispatch:
+
+jobs:
+  build-latex:
+    name: Budowanie dokumentów PDF (linux-amd64)
+    runs-on: linux-amd64
+    steps:
+      - name: Pobranie repozytorium
+        uses: actions/checkout@v4
+
+      - name: Instalacja pakietów TeX Live
+        run: |
+          if command -v sudo >/dev/null 2>&1; then SUDO="sudo"; else SUDO=""; fi
+          $SUDO apt-get update
+          $SUDO apt-get install -y --no-install-recommends \
+            latexmk \
+            texlive-latex-base \
+            texlive-latex-recommended \
+            texlive-latex-extra \
+            texlive-fonts-recommended \
+            texlive-lang-polish \
+            tex-gyre
+
+      - name: Kompilacja przewodnika i szablonu sprawozdania
+        run: |
+          cd przewodnik && latexmk -pdf -interaction=nonstopmode -halt-on-error przewodnik.tex
+          cd ../szablon_sprawozdania && latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+
+      - name: Publikacja artefaktu — Przewodnik (PDF)
+        uses: actions/upload-artifact@v3
+        with:
+          name: przewodnik-pdf
+          path: przewodnik/przewodnik.pdf
+          retention-days: 30
+
+      - name: Publikacja artefaktu — Sprawozdanie (PDF)
+        uses: actions/upload-artifact@v3
+        with:
+          name: sprawozdanie-pdf
+          path: szablon_sprawozdania/main.pdf
+          retention-days: 30
