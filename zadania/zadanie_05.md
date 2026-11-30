@@ -4,21 +4,24 @@
 Przeniesienie weryfikacji z Zadań 03 i 04 na serwer CI, aby każdy `push` oraz `Pull Request` był automatycznie sprawdzany.
 
 ## Wymagania
-1. Utwórz nowy plik workflow w `.github/workflows/ci.yml` (działa zarówno na GitHub Actions, jak i na Forgejo Actions; jeśli korzystasz wyłącznie z GitLab CI, użyj `.gitlab-ci.yml`).
-2. Skonfiguruj dwa zadania (*jobs*):
-   - `build-and-test-c`: buduje i testuje `projekty_startowe/c_kalkulator` za pomocą `make all test`.
-   - `lint-and-test-python`: instaluje zależności z `projekty_startowe/py_walidator/requirements.txt`, uruchamia `ruff check` oraz `pytest`.
+1. Utwórz nowy plik workflow w `.github/workflows/ci.yml` (działa na GitHub Actions oraz Forgejo Actions; jeśli korzystasz wyłącznie z GitLab CI, użyj `.gitlab-ci.yml`).
+2. Skonfiguruj zadanie (*job*) `lint-and-test-python`, które:
+   - pobiera repozytorium (`actions/checkout@v4`),
+   - konfiguruje Pythona 3.12 (`actions/setup-python@v5`),
+   - instaluje zależności z `projekty_startowe/py_walidator/requirements.txt` oraz lokalną paczkę (`pip install -e projekty_startowe/py_walidator`),
+   - uruchamia `ruff check projekty_startowe/py_walidator`,
+   - uruchamia `pytest -v projekty_startowe/py_walidator`,
+   - buduje paczkę (`python -m build projekty_startowe/py_walidator`).
 3. Ustaw wyzwalacze na `push` (gałąź `main`) oraz `pull_request`.
 
 ## Kryteria akceptacji
 - Po wysłaniu zmian na serwer potok uruchamia się automatycznie i kończy zielonym statusem.
-- W logach uruchomienia widać wynik działania `ruff` oraz `pytest` i testu programu w C.
+- W logach uruchomienia widać wynik działania `ruff`, `pytest` oraz zbudowanie plików `.whl` i `.tar.gz`.
 
 <details>
 <summary>Podpowiedzi (kliknij, aby rozwinąć)</summary>
 
-- Na GitHub/Forgejo użyj `actions/checkout@v4` oraz `actions/setup-python@v5`.
-- Zwróć uwagę na ścieżki: `pytest projekty_startowe/py_walidator` lub ustawienie `defaults.run.working-directory: projekty_startowe/py_walidator`.
-- Przykładowy plik `.github/workflows/ci.yml` znajduje się w Rozdziale 4 przewodnika.
+- Możesz ustawić `defaults.run.working-directory: projekty_startowe/py_walidator`, aby nie powtarzać długich ścieżek w każdym kroku.
+- Szczegółowy przykład `ci.yml` z omówieniem każdej sekcji znajdziesz w Rozdziale 4 przewodnika.
 
 </details>

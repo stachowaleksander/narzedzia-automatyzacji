@@ -1,28 +1,25 @@
-# Zadanie 03: Automatyzacja budowania z `Makefile`
+# Zadanie 03: Budowanie paczki Pythona (`pyproject.toml` + `python -m build`)
 
 ## Cel
-Przygotowanie powtarzalnego procesu kompilacji, testowania i pakowania prostego programu w języku C za pomocą narzędzia GNU Make.
+Przygotowanie powtarzalnego sposobu pakowania aplikacji Pythona do standardowych formatów dystrybucyjnych (`.whl` oraz `.tar.gz`), tak aby można było ją instalować i uruchamiać jako polecenie CLI.
 
 ## Wymagania
-W katalogu `projekty_startowe/c_kalkulator/` znajduje się plik `main.c`.
-1. Utwórz w tym katalogu plik `Makefile` zawierający co najmniej 4 cele `.PHONY`:
-   - `all` — kompiluje `main.c` do pliku wykonywalnego `kalkulator` z flagami `-Wall -Wextra -O2`.
-   - `test` — uruchamia `./kalkulator` dla kilku przypadków (np. `2 3` $\rightarrow$ `5`, `-4 10` $\rightarrow$ `6`) i sprawdza poprawność wyniku.
-   - `package` — pakuje skompilowany program `kalkulator` do archiwum `kalkulator.tar.gz`.
-   - `clean` — usuwa wygenerowany plik wykonywalny, pliki `.o` oraz archiwum `.tar.gz`.
-2. Rozbuduj `main.c` o prostą obsługę przynajmniej jednej dodatkowej operacji lub parametru (np. flaga `--version`), aby przetestować przebudowanie projektu.
+W katalogu `projekty_startowe/py_walidator/` znajduje się gotowy kod w układzie `src/py_walidator/`.
+1. Utwórz w `projekty_startowe/py_walidator/` plik `pyproject.toml`, który:
+   - definiuje system budowania (`setuptools`),
+   - opisuje metadane paczki (`name = "py-walidator"`, `version = "0.1.0"`, `requires-python = ">=3.11"`),
+   - rejestruje punkt wejścia CLI w sekcji `[project.scripts]`: `py-walidator = "py_walidator.validator:main"`.
+2. Zbuduj paczkę poleceniem `python -m build` (w środowisku wirtualnym `.venv`).
+3. Zainstaluj wygenerowany plik `.whl` w czystym `venv` (lub trybie edytowalnym) i sprawdź działanie polecenia `py-walidator Merito2026`.
 
 ## Kryteria akceptacji
-- Polecenie `make -C projekty_startowe/c_kalkulator all test package` wykonuje się bez błędów (kod wyjścia `0`).
-- Polecenie `make -C projekty_startowe/c_kalkulator clean` przywraca katalog do stanu czystego.
+- W katalogu `projekty_startowe/py_walidator/dist/` powstają pliki `.whl` oraz `.tar.gz` (pamiętaj, że `dist/` jest ignorowane przez `.gitignore`).
+- Polecenie `py-walidator Merito2026` zwraca komunikat `OK` i kod wyjścia `0`, a `py-walidator slabe` zwraca kod `2`.
 
 <details>
 <summary>Podpowiedzi (kliknij, aby rozwinąć)</summary>
 
-- Wcięcia w `Makefile` muszą być wykonane **tabulatorem**, nie spacjami.
-- Prosty test w powłoce wewnątrz `Makefile`:
-  `test "$(shell ./kalkulator 2 3)" = "5"` lub `./kalkulator 2 3 | grep -qx "5"`.
-- Jeśli używasz `sh` w `Makefile`, wieloliniowe instrukcje warunkowe łatwiej zapisać w jednej linii z `&&` lub jako osobny skrypt.
-- Zajrzyj do Rozdziału 2 przewodnika po gotowy szkielet `Makefile`.
+- Kompletny przykład `pyproject.toml` dla układu `src/` wraz z opisem każdej sekcji znajdziesz w Rozdziale 2 przewodnika.
+- Jeśli `pytest` nie widzi modułu `py_walidator`, zainstaluj paczkę lokalnie przez `pip install -e .` lub uruchom testy z `PYTHONPATH=src pytest`.
 
 </details>

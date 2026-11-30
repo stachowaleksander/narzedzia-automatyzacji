@@ -1,61 +1,71 @@
-\chapter{Narzędzia budowania lokalnego i konteneryzacja}
+\chapter{Budowanie paczek Pythona, testy i konteneryzacja}
 
-Zanim zlecimy serwerowi CI/CD kompilację programu, uruchomienie testów czy złożenie dokumentu PDF, cały proces musi dać się powtarzalnie wykonać \textbf{jednym poleceniem} lokalnie. Jeśli budowanie projektu wymaga ręcznego wpisywania pięciu komend i pamiętania o flagach, utrzymanie potoku na serwerze szybko stanie się koszmarem.
+Zanim zlecimy serwerowi CI/CD uruchomienie testów, zbudowanie paczki czy złożenie dokumentu PDF, cały proces musi dać się powtarzalnie wykonać lokalnie. Jeśli aplikacja działa wyłącznie ,,po ręcznym ustawieniu ścieżek w IDE'', potok na serwerze również będzie trudny w utrzymaniu.
 
-\section{GNU Make --- graf zależności i uniwersalny interfejs (Zadanie 03)}
+\section{Budowanie paczki Pythona: \texttt{pyproject.toml} (Zadanie 03)}
 
-Narzędzie \texttt{make} analizuje plik \texttt{Makefile}, buduje graf zależności między plikami źródłowymi a wynikowymi i porównuje ich znaczniki czasu modyfikacji. Jeśli plik źródłowy nie zmienił się od ostatniej kompilacji, \texttt{make} nie wykonuje zbędnej pracy.
+\textbf{Co to jest?} Plik \texttt{pyproject.toml} (standard PEP 517/518/621) to nowoczesny, deklaratywny opis projektu Pythona, który zastąpił dawne pliki \texttt{setup.py}. Określa on, jakiego narzędzia użyć do zbudowania paczki, jak nazywa się projekt, jakich wersji Pythona wymaga oraz jakie polecenia terminalowe (CLI) ma udostępniać po zainstalowaniu.
 
-Kluczowe elementy poprawnego pliku \texttt{Makefile}:
+\textbf{Co powstaje podczas budowania?} Polecenie \texttt{python -m build} tworzy w katalogu \texttt{dist/} dwa standardowe artefakty:
 \begin{itemize}[leftmargin=1.5cm]
-    \item \textbf{Zmienne (\texttt{:=} vs \texttt{=}):} operator \texttt{:=} wylicza wartość od razu w momencie definicji (zalecane), natomiast \texttt{=} robi to leniwie przy każdym użyciu.
-    \item \textbf{Zmienne automatyczne:} \texttt{\$@} oznacza nazwę celu (po lewej stronie dwukropka), \texttt{\$<} pierwszą zależność, a \texttt{\$\^} wszystkie zależności.
-    \item \textbf{Cele pozorne (\texttt{.PHONY}):} deklaracja \texttt{.PHONY: all test clean package} informuje \texttt{make}, że nie są to nazwy plików na dysku (gdyby w katalogu istniał plik o nazwie \texttt{clean}, bez \texttt{.PHONY} reguła by nie zadziałała).
+    \item \textbf{Wheel (\texttt{*.whl}):} gotowa, spakowana paczka binarna/dystrybucyjna, którą \texttt{pip} instaluje błyskawicznie bez ponownego uruchamiania procesu budowania.
+    \item \textbf{Source Distribution (\texttt{*.tar.gz}):} archiwum ze źródłami projektu, używane jako zapasowe źródło lub do audytu.
 \end{itemize}
 
-\begin{lstlisting}[language=make, caption={Praktyczny \texttt{Makefile} dla projektu \texttt{c\_kalkulator} (Zadanie 03)}]
-CC      := gcc
-CFLAGS  := -Wall -Wextra -O2
-TARGET  := kalkulator
-SRCS    := main.c
+\begin{lstlisting}[caption={Kompletny \texttt{pyproject.toml} dla \texttt{py\_walidator} (Zadanie 03)}]
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
 
-.PHONY: all test package clean
+[project]
+name = "py-walidator"
+version = "0.1.0"
+description = "Prosty walidator hasel do cwiczen z automatyzacji"
+requires-python = ">=3.11"
 
-all: $(TARGET)
+[project.scripts]
+py-walidator = "py_walidator.validator:main"
 
-$(TARGET): $(SRCS)
-	$(CC) $(CFLAGS) -o $@ $^
-
-test: $(TARGET)
-	@./$(TARGET) 2 3 | grep -qx "5"
-	@./$(TARGET) -4 10 | grep -qx "6"
-	@echo "Wszystkie testy C zakończone sukcesem."
-
-package: $(TARGET)
-	tar -czf $(TARGET).tar.gz $(TARGET)
-
-clean:
-	rm -f $(TARGET) $(TARGET).tar.gz *.o
+[tool.setuptools.packages.find]
+where = ["src"]
 \end{lstlisting}
 
-\begin{uwaga}[Tabulatory i flaga \texttt{-C}]
-Wcięcia pod regułami w \texttt{Makefile} \textbf{muszą} być znakami tabulacji (\texttt{TAB}), a nie spacjami. Aby uruchomić \texttt{Makefile} znajdujący się w podkatalogu bez ręcznego używania \texttt{cd}, stosujemy flagę \texttt{-C}, np. \texttt{make -C projekty\_startowe/c\_kalkulator all test}.
-\end{uwaga}
+\textbf{Co robią poszczególne sekcje?}
+\begin{itemize}[leftmargin=1.5cm]
+    \item \texttt{[build-system]} --- wskazuje \texttt{setuptools} jako silnik budujący paczkę.
+    \item \texttt{[project]} --- definiuje nazwę, wersję oraz minimalną wersję Pythona.
+    \item \texttt{[project.scripts]} --- rejestruje polecenie CLI \texttt{py-walidator}; po instalacji przez \texttt{pip} wywołanie \texttt{py-walidator Merito2026} uruchomi funkcję \texttt{main()} z modułu \texttt{py\_walidator.validator}.
+    \item \texttt{[tool.setuptools.packages.find]} --- informuje, że kod pakietu leży w podkatalogu \texttt{src/} (tzw. \textit{src-layout}, który zapobiega przypadkowemu importowaniu nieprzetestowanego kodu z katalogu bieżącego).
+\end{itemize}
 
-\section{Automatyzacja w Pythonie: \texttt{venv}, linter i testy (Zadanie 04)}
+\begin{lstlisting}[language=bash, caption={Lokalne budowanie i testowanie paczki w czystym \texttt{venv}}]
+cd projekty_startowe/py_walidator
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 
-W językach interpretowanych (Python, JavaScript) nie tworzymy binarki, ale równie rygorystycznie automatyzujemy weryfikację jakości:
+# Zbudowanie plikow .whl oraz .tar.gz w katalogu dist/
+python -m build
+
+# Instalacja zbudowanej paczki i test polecenia CLI
+pip install --force-reinstall dist/*.whl
+py-walidator Merito2026
+\end{lstlisting}
+
+\section{Testy jednostkowe i linter w skrypcie \texttt{check.sh} (Zadanie 04)}
+
+\textbf{Co to robi?} Zamiast pamiętać o ręcznym wpisywaniu kilku poleceń przed każdym commitem, zamykamy kontrolę jakości w jednym skrypcie powłoki:
 \begin{enumerate}[leftmargin=1.5cm]
-    \item \textbf{Izolacja zależności (\texttt{venv}):} pozwala zachować identyczne wersje bibliotek jak na serwerze CI, bez zaśmiecania Pythona systemowego.
-    \item \textbf{Analiza statyczna (\texttt{ruff}):} błyskawicznie wykrywa błędy składniowe, nieużywane importy, martwy kod i odstępstwa od stylu PEP 8.
-    \item \textbf{Testy jednostkowe (\texttt{pytest}):} automatycznie odnajdują pliki \texttt{test\_*.py} oraz funkcje \texttt{test\_*()} i weryfikują warunki \texttt{assert}.
+    \item \textbf{\texttt{venv}:} izoluje zależności projektu od Pythona systemowego.
+    \item \textbf{\texttt{ruff check .}:} błyskawiczny linter (napisany w Rust), który wyłapuje błędy składni, nieużywane importy i naruszenia stylu PEP 8.
+    \item \textbf{\texttt{pytest -v}:} uruchamia testy automatyczne z katalogu \texttt{tests/} i raportuje wynik każdej asercji.
 \end{enumerate}
 
-\begin{lstlisting}[language=bash, caption={Odporny skrypt weryfikacji lokalnej \texttt{check.sh} (Zadanie 04)}]
+\begin{lstlisting}[language=bash, caption={Skrypt \texttt{projekty\_startowe/py\_walidator/check.sh} (Zadanie 04)}]
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Przejście do katalogu, w którym leży ten skrypt
+# Przejscie do katalogu, w ktorym lezy skrypt (dziala z dowolnego miejsca)
 cd "$(dirname "$0")"
 
 if [[ ! -d .venv ]]; then
@@ -64,44 +74,42 @@ fi
 
 source .venv/bin/activate
 pip install -q -r requirements.txt
+pip install -q -e .
 
-echo "==> Uruchamianie lintera ruff..."
+echo "==> Kontrola jakosci (ruff)..."
 ruff check .
 
-echo "==> Uruchamianie testów pytest..."
+echo "==> Testy jednostkowe (pytest)..."
 pytest -v
 \end{lstlisting}
 
-\begin{wskazowka}[Dlaczego \texttt{set -euo pipefail}?]
-Flaga \texttt{-e} przerywa skrypt natychmiast po pierwszym błędzie, \texttt{-u} traktuje odwołanie do niezdefiniowanej zmiennej jako błąd, a \texttt{-o pipefail} sprawia, że błąd w środku potoku (\texttt{cmd1 | cmd2}) nie jest maskowany przez sukces ostatniego polecenia. To absolutny standard skryptów automatyzujących.
+\begin{wskazowka}[Dlaczego \texttt{set -euo pipefail} oraz \texttt{pip install -e .}?]
+Flagi \texttt{-euo pipefail} gwarantują, że skrypt przerwie działanie natychmiast po pierwszym błędzie lintera lub testu (zwracając kod różny od \texttt{0}). Z kolei \texttt{pip install -e .} instaluje paczkę w trybie edytowalnym, dzięki czemu \texttt{pytest} bez problemu odnajduje moduł \texttt{py\_walidator} z katalogu \texttt{src/}.
 \end{wskazowka}
 
 \section{Konteneryzacja budowania: wieloetapowy Docker (Zadanie 08)}
 
-Klasyczny problem ,,u mnie działa'' wynika z różnic w wersjach kompilatorów, bibliotek systemowych lub zmiennych środowiskowych. Kontener Docker rozwiązuje go, zamykając środowisko budowania w pliku \texttt{Dockerfile}.
+\textbf{Co to jest i po co?} Obraz Dockera zamyka aplikację wraz z dokładną wersją Pythona i bibliotek, eliminując problem ,,u mnie działa''. W \textbf{wieloetapowym \texttt{Dockerfile}} (\textit{multi-stage build}) rozdzielamy środowisko budowania paczki od lekkiego obrazu uruchomieniowego:
+\begin{itemize}[leftmargin=1.5cm]
+    \item \textbf{Etap 1 (\texttt{builder}):} instaluje narzędzie \texttt{build} i kompiluje paczkę \texttt{.whl}. Narzędzia budujące zostają tylko w tym etapie.
+    \item \textbf{Etap 2 (finalny):} startuje ze świeżego obrazu \texttt{python:3.12-slim}, kopiuje wyłącznie gotowy plik \texttt{.whl} z etapu pierwszego, instaluje go i ustawia polecenie startowe \texttt{ENTRYPOINT}.
+\end{itemize}
 
-\subsection{Dlaczego obrazy wieloetapowe (\textit{Multi-stage builds})?}
+\begin{lstlisting}[language=bash, caption={Wieloetapowy \texttt{Dockerfile} dla \texttt{py\_walidator} (Zadanie 08)}]
+# Etap 1: Budowanie paczki wheel
+FROM python:3.12-slim AS builder
+WORKDIR /build
+RUN pip install --no-cache-dir build setuptools
+COPY pyproject.toml ./
+COPY src ./src
+RUN python -m build --wheel --outdir /wheels
 
-Obraz z pełnym kompilatorem GCC (\texttt{gcc:13-bookworm}) zajmuje ponad \textbf{1,4 GB}, ponieważ zawiera nagłówki, narzędzia debugujące i łańcuch budowania. W produkcji (lub w obrazie uruchamianym przez użytkownika) potrzebujemy wyłącznie samego pliku binarnego. Wieloetapowy \texttt{Dockerfile} pozwala skompilować program w ciężkim obrazie w etapie 1, a następnie skopiować sam wynik do lekkiego obrazu bazowego w etapie 2 (\texttt{debian:bookworm-slim} ok. 80 MB lub \texttt{alpine} ok. 8 MB).
-
-\begin{lstlisting}[language=bash, caption={Wieloetapowy \texttt{Dockerfile} dla \texttt{c\_kalkulator} (Zadanie 08)}]
-# Etap 1: Środowisko budowania i testów
-FROM gcc:13-bookworm AS builder
-WORKDIR /src
-COPY Makefile main.c ./
-RUN make all test
-
-# Etap 2: Minimalny obraz uruchomieniowy
-FROM debian:bookworm-slim
+# Etap 2: Czysty obraz uruchomieniowy
+FROM python:3.12-slim
 WORKDIR /app
-COPY --from=builder /src/kalkulator /app/kalkulator
-ENTRYPOINT ["/app/kalkulator"]
+COPY --from=builder /wheels/*.whl /wheels/
+RUN pip install --no-cache-dir /wheels/*.whl && rm -rf /wheels
+ENTRYPOINT ["py-walidator"]
 \end{lstlisting}
 
-\begin{wskazowka}[Weryfikacja kontenera w CI]
-Po zbudowaniu obrazu poleceniem \texttt{docker build -t kalkulator:ci projekty\_startowe/c\_kalkulator}, możesz przetestować sam kontener jak zwykłą komendę:
-\begin{center}
-    \texttt{docker run --rm kalkulator:ci 7 8}
-\end{center}
-Flaga \texttt{--rm} automatycznie usuwa zatrzymany kontener po zakończeniu działania.
-\end{wskazowka}
+\textbf{Jak to przetestować?} Po zbudowaniu obrazu przez \texttt{docker build -t py-walidator:ci projekty\_startowe/py\_walidator}, kontener zachowuje się jak zwykłe narzędzie CLI: \texttt{docker run --rm py-walidator:ci Merito2026!} wypisze \texttt{OK: hasło spełnia wymagania.} i zwróci kod \texttt{0}.

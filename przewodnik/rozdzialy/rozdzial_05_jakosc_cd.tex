@@ -7,19 +7,19 @@ Działający potok CI to fundament, ale w dojrzałym procesie wytwarzania oprogr
 \begin{itemize}[leftmargin=1.5cm]
     \item \textbf{Zarządzanie sekretami:} hasła, klucze SSH i tokeny API przechowujemy wyłącznie w zaszyfrowanym magazynie platformy (\textit{Settings $\rightarrow$ Secrets and variables}). W potoku odwołujemy się do nich przez zmienne środowiskowe (np. \texttt{\$\{\{ secrets.API\_TOKEN \}\}}).
     \item \textbf{Skanowanie kodu i zależności:} narzędzia takie jak \texttt{gitleaks} (wykrywanie przypadkowo wrzuconych kluczy w historii Gita) czy \texttt{pip-audit} (znane podatności CVE w bibliotekach Pythona) można uruchamiać automatycznie w CI przy każdym Pull Requeście.
-    \item \textbf{Zasada najmniejszych uprawnień:} dla zwykłych potoków testowych warto jawnie ograniczyć uprawnienia tokena \texttt{GITHUB\_TOKEN} do odczytu (\texttt{permissions: contents: read}), a uprawnienie zapisu (\texttt{contents: write}) nadawać wyłącznie zadaniu publikującemu wydanie.
+    \item \textbf{Zasada najmniejszych uprawnień:} dla zwykłych potoków testowych ograniczamy uprawnienia tokena \texttt{GITHUB\_TOKEN} do odczytu (\texttt{permissions: contents: read}), a uprawnienie zapisu (\texttt{contents: write}) nadajemy wyłącznie zadaniu publikującemu wydanie.
 \end{itemize}
 
 \section{Automatyczne wydania (\textit{Releases}) z tagu i sumy SHA256 (Zadanie 09)}
 
-Ręczne pakowanie plików na komputerze programisty i wrzucanie ich na serwer prowadzi do błędów (np. zapomniana flaga kompilacji lub stara wersja dokumentu). Dlatego proces wydawniczy opieramy na **tagu Git** (np. \texttt{v1.0.0}):
+\textbf{Co to robi?} Ręczne pakowanie plików na komputerze programisty i wrzucanie ich na serwer prowadzi do błędów (np. zapomniana aktualizacja dokumentu lub brak testów). Dlatego proces wydawniczy opieramy na \textbf{tagu Git} (np. \texttt{v1.0.0}):
 
 \begin{enumerate}[leftmargin=1.5cm]
     \item Programista wypycha tag: \texttt{git push origin v1.0.0}.
     \item Serwer CI uruchamia dedykowany workflow wyłącznie dla wzorca tagów \texttt{v*.*.*}.
-    \item Potok buduje paczkę z programem (\texttt{kalkulator.tar.gz}) oraz kompiluje aktualne sprawozdanie (\texttt{main.pdf}).
-    \item Dla wszystkich plików generowany jest plik \texttt{SHA256SUMS.txt} umożliwiający odbiorcy weryfikację integralności (\texttt{sha256sum -c SHA256SUMS.txt}).
-    \item Gotowe pliki są automatycznie publikowane jako nowe wydanie (\textit{Release}).
+    \item Potok buduje paczki dystrybucyjne Pythona (\texttt{.whl} oraz \texttt{.tar.gz}) i kompiluje aktualne sprawozdanie (\texttt{main.pdf}).
+    \item Dla wszystkich plików generowany jest plik \texttt{SHA256SUMS.txt}, który pozwala odbiorcy zweryfikować integralność pobranych plików poleceniem \texttt{sha256sum -c SHA256SUMS.txt}.
+    \item Gotowe pliki są automatycznie publikowane w sekcji \textit{Releases}.
 \end{enumerate}
 
 \begin{lstlisting}[caption={Kompletny \texttt{.github/workflows/release.yml} pod Zadanie 09}]
@@ -39,8 +39,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Budowanie paczki C
-        run: make -C projekty_startowe/c_kalkulator all test package
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Testy i budowanie paczki Pythona
+        run: |
+          pip install -r projekty_startowe/py_walidator/requirements.txt
+          pip install -e projekty_startowe/py_walidator
+          pytest -v projekty_startowe/py_walidator
+          python -m build projekty_startowe/py_walidator --outdir dist
 
       - name: Instalacja TeX Live i kompilacja PDF
         run: |
@@ -49,23 +57,29 @@ jobs:
             latexmk texlive-latex-base texlive-latex-recommended \
             texlive-latex-extra texlive-fonts-recommended \
             texlive-lang-polish tex-gyre
-          make report
+          cd szablon_sprawozdania && latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
 
-      - name: Przygotowanie katalogu wydania i sum SHA256
+      - name: Przygotowanie sum kontrolnych SHA256
         run: |
-          mkdir -p dist
-          cp projekty_startowe/c_kalkulator/kalkulator.tar.gz dist/
           cp szablon_sprawozdania/main.pdf dist/
-          cd dist && sha256sum kalkulator.tar.gz main.pdf > SHA256SUMS.txt
+          cd dist && sha256sum * > SHA256SUMS.txt
 
       - name: Publikacja Release (GitHub)
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/kalkulator.tar.gz
+            dist/*.whl
+            dist/*.tar.gz
             dist/main.pdf
             dist/SHA256SUMS.txt
 \end{lstlisting}
+
+\textbf{Co robią kluczowe elementy?}
+\begin{itemize}[leftmargin=1.5cm]
+    \item \texttt{on.push.tags: ["v*.*.*"]} --- potok nie uruchamia się przy zwykłym \texttt{push}, lecz wyłącznie po wypchnięciu tagu wersji.
+    \item \texttt{permissions: contents: write} --- zezwala akcji na utworzenie obiektu \textit{Release} i wgranie załączników do repozytorium.
+    \item \texttt{softprops/action-gh-release@v2} --- tworzy wydanie o nazwie tagu i dołącza wskazane pliki z katalogu \texttt{dist/}.
+\end{itemize}
 
 \begin{uwaga}[Publikacja wydania na Forgejo]
 Jeśli korzystasz z serwera Forgejo zamiast GitHuba, ostatni krok realizuje się akcją z ekosystemu Forgejo (np. \texttt{https://code.forgejo.org/forgejo/forgejo-release}) lub bezpośrednio wywołaniem API Forgejo za pomocą \texttt{curl} z tokenem.
@@ -81,12 +95,12 @@ Jeśli korzystasz z serwera Forgejo zamiast GitHuba, ostatni krok realizuje się
 \midrule
 Zadanie 01 & Gałęzie Git, \texttt{rebase}, tag SemVer, \texttt{.gitignore} & Rozdział 1 \\
 Zadanie 02 & Lokalny Git Hook (\texttt{commit-msg} / \texttt{pre-commit}) & Rozdział 1 \\
-Zadanie 03 & Automatyzacja budowania z \texttt{Makefile} (projekt C) & Rozdział 2 \\
+Zadanie 03 & Budowanie paczki Pythona (\texttt{pyproject.toml} + \texttt{build}) & Rozdział 2 \\
 Zadanie 04 & Linter (\texttt{ruff}) i testy (\texttt{pytest}) w skrypcie & Rozdział 2 \\
 Zadanie 05 & Pierwszy potok CI (GitHub / Forgejo Actions) & Rozdział 3 i 4 \\
 Zadanie 06 & Kompilacja \LaTeX{} na serwerze i artefakt PDF & Rozdział 3 \\
 Zadanie 07 & Macierz budowania (\textit{Matrix}) i \textit{Cache} & Rozdział 3 i 4 \\
-Zadanie 08 & Wieloetapowy \texttt{Dockerfile} w potoku CI & Rozdział 2 i 4 \\
+Zadanie 08 & Wieloetapowy \texttt{Dockerfile} dla Pythona w CI & Rozdział 2 i 4 \\
 Zadanie 09 & Automatyczne wydanie (\textit{Release}) z tagu + SHA256 & Rozdział 1 i 5 \\
 Zadanie 10 & Konfiguracja drugiej platformy CI/CD & Rozdział 4 \\
 \bottomrule

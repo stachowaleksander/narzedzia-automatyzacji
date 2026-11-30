@@ -6,7 +6,6 @@ on:
     paths:
       - "przewodnik/**"
       - "szablon_sprawozdania/**"
-      - "Makefile"
       - ".github/workflows/build-latex.yml"
   pull_request:
     branches: [ main ]
@@ -37,8 +36,8 @@ jobs:
 
       - name: Kompilacja przewodnika i szablonu sprawozdania
         run: |
-          make guide
-          make report
+          cd przewodnik && latexmk -pdf -interaction=nonstopmode -halt-on-error przewodnik.tex
+          cd ../szablon_sprawozdania && latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
 
       - name: Publikacja artefaktu — Przewodnik (PDF)
         uses: actions/upload-artifact@v4

@@ -136,7 +136,7 @@
 
     \begin{tcolorbox}[colback=backcolour, colframe=meritodark, width=0.9\textwidth, arc=4pt]
         \centering\small
-        Od kontroli wersji i lokalnego budowania (\texttt{Git}, \texttt{Make}, \texttt{Docker})\\
+        Od kontroli wersji i pakowania w Pythonie (\texttt{Git}, \texttt{pyproject.toml}, \texttt{Docker})\\
         po nowoczesne potoki CI/CD, artefakty i wydania w popularnych platformach:\\
         \textbf{GitHub Actions, Forgejo/Codeberg, GitLab CI/CD, Bitbucket, Woodpecker, Jenkins, Cloudflare}.
     \end{tcolorbox}
@@ -151,7 +151,11 @@
 
 Niniejszy przewodnik stanowi kompendium wiedzy do przedmiotu \textbf{Narzędzia do budowy automatyzacji oprogramowania}, przygotowane z myślą o samodzielnej realizacji zadań w trybie pracy zdalnej przez repozytorium Git.
 
-Materiał został podzielony na pięć rozdziałów. Każdy z nich łączy zwięzłe wyjaśnienie mechanizmów (dlaczego i jak dane narzędzie działa pod spodem) z konkretnymi przykładami konfiguracji, które bezpośrednio przygotowują do wykonania zadań \texttt{01}--\texttt{10} z katalogu \texttt{zadania/}. W samych zadaniach znajdziesz wyłącznie opis operacyjny i krótkie wskazówki --- pełna teoria oraz wzorce znajdują się właśnie tutaj.
+Materiał został podzielony na pięć rozdziałów. Każdy z nich łączy zwięzłe wyjaśnienie mechanizmów (co to jest, dlaczego i jak działa) z kompletnymi przykładami konfiguracji dla projektu startowego \texttt{projekty\_startowe/py\_walidator/} oraz dokumentacji \LaTeX{}. W samych zadaniach (\texttt{zadania/}) znajdziesz wyłącznie opis operacyjny i krótkie wskazówki --- pełna teoria oraz wzorce znajdują się właśnie tutaj.
+
+\begin{wskazowka}[Po co jest katalog \texttt{projekty\_startowe/}?]
+Przedmiot dotyczy narzędzi automatyzacji, a nie nauki programowania aplikacji od zera. Katalog \texttt{projekty\_startowe/py\_walidator/} zawiera gotową mini-aplikację w Pythonie (walidator haseł z testami \texttt{pytest}), na której będziesz budować i testować swoje skrypty, obrazy Docker oraz potoki CI/CD.
+\end{wskazowka}
 
 \vspace{0.8cm}
 \hfill \textbf{Przemysław Żarnecki}

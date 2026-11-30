@@ -19,10 +19,10 @@ Niezależnie od wybranej platformy (GitHub, Forgejo, GitLab, Jenkins), system CI
 \textbf{Pojęcie} & \textbf{Rola i znaczenie w praktyce} \\
 \midrule
 \textbf{Trigger / Event} & Zdarzenie wyzwalające potok: \texttt{push}, \texttt{pull\_request}, \texttt{tags}, \texttt{workflow\_dispatch} (ręczne) lub \texttt{schedule} (cron). \\
-\textbf{Path filter (\texttt{paths})} & Pozwala uruchamiać ciężkie zadania tylko wtedy, gdy zmieniły się konkretne katalogi (np. \texttt{szablon\_sprawozdania/**}). \\
+\textbf{Path filter (\texttt{paths})} & Pozwala uruchamiać wybrane zadania tylko wtedy, gdy zmieniły się konkretne katalogi (np. \texttt{szablon\_sprawozdania/**}). \\
 \textbf{Job / Stage} & Niezależna jednostka pracy. Domyślnie zadania (\textit{jobs}) działają równolegle, chyba że powiążemy je zależnością (\texttt{needs:}). \\
 \textbf{Cache} & Pamięć podręczna między uruchomieniami (np. pobrane paczki \texttt{pip}). Przyspiesza CI, ale \textbf{może zostać wyczyszczona} w dowolnym momencie. \\
-\textbf{Artifact} & Trwały plik wynikowy zachowany po zakończeniu zadania (np. plik \texttt{.pdf}, binarka, raport testów) do pobrania przez użytkownika lub kolejny etap. \\
+\textbf{Artifact} & Trwały plik wynikowy zachowany po zakończeniu zadania (np. plik \texttt{.pdf}, paczka \texttt{.whl}) do pobrania przez użytkownika lub kolejny etap. \\
 \textbf{Secret} & Zaszyfrowana zmienna środowiskowa przechowywana po stronie serwera. Platforma automatycznie maskuje jej wartość w logach (\texttt{***}). \\
 \bottomrule
 \end{tabular}
@@ -31,16 +31,9 @@ Niezależnie od wybranej platformy (GitHub, Forgejo, GitLab, Jenkins), system CI
 
 \section{Docs-as-Code: kompilacja \LaTeX{} na serwerze (Zadanie 06)}
 
-Traktowanie dokumentacji jak kodu (\textit{Docs-as-Code}) oznacza, że dokumenty tworzymy w formacie tekstowym (\LaTeX{}, Markdown), wersjonujemy w Git i przeglądamy w Pull Requestach, natomiast generowanie gotowego pliku PDF zlecamy serwerowi CI.
+\textbf{Co to jest?} Traktowanie dokumentacji jak kodu (\textit{Docs-as-Code}) oznacza, że dokumenty tworzymy w formacie tekstowym (\LaTeX{}, Markdown), wersjonujemy w Git, natomiast generowanie gotowego pliku PDF zlecamy serwerowi CI. Dzięki temu w repozytorium nie lądują ciężkie pliki binarne \texttt{.pdf}, a każdy commit ma własną wersję dokumentu do pobrania z zakładki \textbf{Actions $\rightarrow$ Artifacts}.
 
-Dzięki temu:
-\begin{itemize}[leftmargin=1.5cm]
-    \item student i prowadzący nie muszą instalować lokalnie kilkugigabajtowego pakietu TeX Live, aby wygenerować dokument,
-    \item w repozytorium nie lądują ciężkie pliki binarne \texttt{.pdf},
-    \item każdy commit posiada własną, weryfikowalną wersję dokumentu dostępną w zakładce \textbf{Actions $\rightarrow$ Artifacts}.
-\end{itemize}
-
-\begin{lstlisting}[caption={Fragment workflow kompilującego \LaTeX{} z retencją artefaktu (Zadanie 06)}]
+\begin{lstlisting}[caption={Workflow kompilujący sprawozdanie \LaTeX{} z retencją artefaktu (Zadanie 06)}]
 on:
   push:
     branches: [ main ]
@@ -61,7 +54,9 @@ jobs:
             texlive-latex-extra texlive-fonts-recommended \
             texlive-lang-polish tex-gyre
       - name: Kompilacja sprawozdania
-        run: make report
+        run: |
+          cd szablon_sprawozdania
+          latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
       - name: Zapis artefaktu PDF
         uses: actions/upload-artifact@v4
         with:
@@ -70,9 +65,16 @@ jobs:
           retention-days: 30
 \end{lstlisting}
 
+\textbf{Co robią kluczowe elementy?}
+\begin{itemize}[leftmargin=1.5cm]
+    \item \texttt{paths: ["szablon\_sprawozdania/**"]} --- oszczędza czas runnera: kompilacja PDF uruchamia się tylko przy zmianie sprawozdania (oraz ręcznie dzięki \texttt{workflow\_dispatch}).
+    \item \texttt{latexmk -pdf -interaction=nonstopmode -halt-on-error} --- automatycznie uruchamia \texttt{pdflatex} tyle razy, ile potrzeba do złożenia spisu treści, i przerywa z błędem, jeśli w kodzie \LaTeX{} pojawi się literówka.
+    \item \texttt{upload-artifact@v4} z \texttt{retention-days: 30} --- pakuje wynikowy \texttt{main.pdf} i przechowuje go na serwerze przez 30 dni pod nazwą zawierającą numer albumu.
+\end{itemize}
+
 \section{Macierze budowania i pamięć podręczna (Zadanie 07)}
 
-Gdy projekt musi działać w wielu wersjach języka lub na różnych systemach operacyjnych, stosujemy \textbf{macierz budowania} (\textit{matrix strategy}). Platforma automatycznie generuje osobny job dla każdej kombinacji parametrów i uruchamia je równolegle.
+\textbf{Co to jest i po co?} Gdy aplikacja ma działać na wielu wersjach Pythona, zamiast kopiować ten sam kod zadania trzy razy, definiujemy \textbf{macierz} (\textit{matrix strategy}). Platforma tworzy osobny job dla każdej wersji równolegle. Dodatkowo parametr \texttt{cache: "pip"} zapisuje pobrane pakiety na podstawie sumy kontrolnej pliku \texttt{requirements.txt}, skracając kolejne uruchomienia.
 
 \begin{lstlisting}[caption={Macierz Pythona z pamięcią podręczną \texttt{pip} (Zadanie 07)}]
   lint-and-test-python:
@@ -88,12 +90,14 @@ Gdy projekt musi działać w wielu wersjach języka lub na różnych systemach o
           python-version: ${{ matrix.python-version }}
           cache: "pip"
           cache-dependency-path: projekty_startowe/py_walidator/requirements.txt
-      - run: |
+      - name: Instalacja, linter i testy
+        run: |
           pip install -r projekty_startowe/py_walidator/requirements.txt
+          pip install -e projekty_startowe/py_walidator
           ruff check projekty_startowe/py_walidator
           pytest -v projekty_startowe/py_walidator
 \end{lstlisting}
 
 \begin{wskazowka}[Znaczenie \texttt{fail-fast: false}]
-Domyślnie w wielu platformach błąd w jednym wariancie macierzy natychmiast anuluje pozostałe równoległe zadania. Ustawienie \texttt{fail-fast: false} pozwala dokończyć wszystkie kombinacje --- od razu widzisz, czy problem dotyczy tylko Pythona 3.13, czy całej aplikacji.
+Domyślnie błąd w jednym wariancie macierzy natychmiast anuluje pozostałe równoległe zadania. Ustawienie \texttt{fail-fast: false} pozwala dokończyć wszystkie kombinacje --- od razu widzisz, czy problem dotyczy tylko jednej wersji Pythona, czy całego kodu.
 \end{wskazowka}

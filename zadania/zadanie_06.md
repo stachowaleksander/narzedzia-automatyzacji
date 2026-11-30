@@ -5,11 +5,11 @@ Zrozumienie koncepcji *Docs-as-Code*: generowanie dokumentacji PDF na serwerze C
 
 ## Wymagania
 1. W repozytorium znajduje się gotowy workflow `.github/workflows/build-latex.yml`, który kompiluje przewodnik i szablon sprawozdania.
-2. Przeanalizuj jego działanie, a następnie **zmodyfikuj go** (lub dodaj własny krok) tak, aby:
-   - kompilacja sprawozdania (`szablon_sprawozdania/main.tex`) uruchamiała się także po zmianach w katalogu `szablon_sprawozdania/**`,
-   - nazwa artefaktu zawierała Twój numer albumu lub nazwę użytkownika (np. `sprawozdanie-12345-pdf`),
+2. Przeanalizuj jego działanie, a następnie **zmodyfikuj go** tak, aby:
+   - kompilacja sprawozdania (`szablon_sprawozdania/main.tex`) uruchamiała się po zmianach w katalogu `szablon_sprawozdania/**`,
+   - nazwa artefaktu ze sprawozdaniem zawierała Twój numer albumu (np. `sprawozdanie-12345-pdf`),
    - okres przechowywania artefaktu (`retention-days`) był jawnie ustawiony (np. `30`).
-3. Wypełnij wstępnie treść w `szablon_sprawozdania/main.tex`, wypchnij zmiany i pobierz wygenerowany plik PDF z zakładki *Actions / Artifacts*.
+3. Uzupełnij dane w `szablon_sprawozdania/main.tex`, wypchnij zmiany i pobierz wygenerowany plik PDF z zakładki *Actions / Artifacts*.
 
 ## Kryteria akceptacji
 - Plik `.pdf` **nie znajduje się** w repozytorium Git (jest ignorowany przez `.gitignore`).
@@ -18,8 +18,8 @@ Zrozumienie koncepcji *Docs-as-Code*: generowanie dokumentacji PDF na serwerze C
 <details>
 <summary>Podpowiedzi (kliknij, aby rozwinąć)</summary>
 
-- Sprawdź sekcję `on.push.paths` w `.github/workflows/build-latex.yml` — jeśli używasz filtra ścieżek, upewnij się, że obejmuje `szablon_sprawozdania/**`.
+- Kompilację uruchamia polecenie `cd szablon_sprawozdania && latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex`.
 - Parametr `retention-days: 30` dodaje się w sekcji `with:` akcji `actions/upload-artifact@v4`.
-- Jeśli korzystasz z lokalnej instancji Forgejo, upewnij się, że w ustawieniach repozytorium masz włączoną opcję *Actions*.
+- Pełne wyjaśnienie działania tego potoku znajduje się w Rozdziale 3 przewodnika.
 
 </details>

@@ -1,25 +1,24 @@
-# Zadanie 08: Wieloetapowy `Dockerfile` w potoku CI
+# Zadanie 08: Wieloetapowy `Dockerfile` dla aplikacji Python w CI
 
 ## Cel
-Zamknięcie procesu budowania w kontenerze Docker (niezależność od środowiska hosta) oraz minimalizacja rozmiaru obrazu końcowego.
+Zamknięcie aplikacji oraz jej budowania w kontenerze Docker (niezależność od środowiska hosta) oraz minimalizacja rozmiaru obrazu końcowego.
 
 ## Wymagania
-1. W katalogu `projekty_startowe/c_kalkulator/` utwórz **wieloetapowy** `Dockerfile`:
-   - Etap 1 (`builder`): bazuje na obrazie z kompilatorem (np. `gcc:13-bookworm`), kopiuje źródła i uruchamia `make all test`.
-   - Etap 2 (finalny): bazuje na lekkim obrazie (np. `debian:bookworm-slim` lub `alpine`), kopiuje wyłącznie skompilowany plik `kalkulator` i ustawia `ENTRYPOINT ["/app/kalkulator"]`.
+1. W katalogu `projekty_startowe/py_walidator/` utwórz **wieloetapowy** `Dockerfile`:
+   - Etap 1 (`builder`): bazuje na `python:3.12-slim`, instaluje `build`, kopiuje `pyproject.toml` i `src/` oraz buduje paczkę `.whl` (`python -m build --wheel`).
+   - Etap 2 (finalny): bazuje na świeżym `python:3.12-slim`, kopiuje wyłącznie wygenerowany plik `.whl` z etapu `builder`, instaluje go przez `pip install --no-cache-dir /wheels/*.whl` i ustawia `ENTRYPOINT ["py-walidator"]`.
 2. Dodaj do swojego potoku CI (`.github/workflows/ci.yml`) krok, który:
-   - buduje obraz Dockera (`docker build -t kalkulator:ci projekty_startowe/c_kalkulator`),
-   - uruchamia kontener testowo (`docker run --rm kalkulator:ci 7 8`) i sprawdza, czy wynik to `15`.
+   - buduje obraz Dockera (`docker build -t py-walidator:ci projekty_startowe/py_walidator`),
+   - uruchamia kontener testowo (`docker run --rm py-walidator:ci Merito2026!`) i sprawdza kod wyjścia `0`.
 
 ## Kryteria akceptacji
-- Obraz buduje się zarówno lokalnie (jeśli masz Dockera), jak i w potoku CI na serwerze.
-- Polecenie `docker run --rm kalkulator:ci 7 8` zwraca `15`.
+- Obraz buduje się i przechodzi test uruchomienia kontenera w CI (lub lokalnie, jeśli runner nie obsługuje Dockera w kontenerze).
+- Polecenie `docker run --rm py-walidator:ci Merito2026!` wypisuje `OK: hasło spełnia wymagania.`.
 
 <details>
 <summary>Podpowiedzi (kliknij, aby rozwinąć)</summary>
 
-- Przykład wieloetapowego `Dockerfile` dla projektu C znajdziesz w Rozdziale 2 przewodnika.
-- Na runnerze `ubuntu-latest` w GitHub Actions narzędzie `docker` jest już preinstalowane.
-- Jeśli korzystasz z własnego runnera Forgejo działającego w kontenerze bez demona Docker (DinD), możesz użyć `kaniko` lub opisać w sprawozdaniu konfigurację lokalną + zrzut z testu lokalnego.
+- Kompletny wzór wieloetapowego `Dockerfile` dla Pythona z wyjaśnieniem każdej linii znajduje się w Rozdziale 2 przewodnika.
+- Jeśli korzystasz z własnego runnera Forgejo bez demona Docker (DinD), przetestuj obraz lokalnie i dołącz wynik do sprawozdania.
 
 </details>

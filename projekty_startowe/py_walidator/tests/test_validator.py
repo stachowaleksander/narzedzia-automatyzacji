@@ -1,4 +1,4 @@
-from validator import is_valid_password
+from py_walidator.validator import is_valid_password
 
 
 def test_valid_password():
