@@ -43,17 +43,21 @@ W sprawach formalnych (oceny, terminy, kwestie zaliczeniowe) podstawowym kanałe
 
 ---
 
-## 3. Jak zacząć (krok po kroku)
+## 3. Jak pobrać gotowy przewodnik (`przewodnik.pdf`) i zacząć pracę?
 
-1. **Sklonuj repozytorium** na swój komputer i utwórz własne repozytorium zdalne na wybranej platformie (np. **GitHub**, **Codeberg / Forgejo**, **GitLab** lub **Bitbucket**).
-2. **Przeczytaj przewodnik** (`przewodnik/`):
-   * **Na serwerze (bez instalowania LaTeX-a):** Wejdź w zakładkę **Actions** w tym repozytorium (lub we własnej kopii po `git push`) i pobierz gotowy plik `przewodnik.pdf` z sekcji **Artifacts**.
-   * **Lokalnie:** Jeśli masz zainstalowany pakiet TeX Live (`pdflatex` + `latexmk` + `polski`), uruchom:
-     ```bash
-     cd przewodnik && latexmk -pdf -interaction=nonstopmode przewodnik.tex
-     ```
-3. **Wykonuj zadania po kolei (`zadania/zadanie_01.md` – `zadanie_10.md`)** we własnym repozytorium. Najpierw przestudiuj odpowiedni fragment przewodnika — tam znajdziesz teorię i wzorce konfiguracji.
-4. **Uzupełnij sprawozdanie** w `szablon_sprawozdania/main.tex` i wyślij zmiany (`git push`). Sprawdź, czy potok CI na Twoim serwerze zapalił się na zielono i wygenerował artefakt PDF.
+W repozytorium nie przechowujemy gotowych plików `.pdf` (są w `.gitignore`) — dokumenty kompilują się automatycznie na serwerze.
+
+### Gdzie pobrać `przewodnik.pdf`? (Ważne: nie szukaj w *Packages*!)
+1. Wejdź w zakładkę **Actions** na stronie tego repozytorium (nie w *Packages*).
+2. Kliknij najnowszy **zielony** bieg workflow o nazwie **Kompilacja LaTeX**.
+3. Przewiń na dół strony do sekcji **Artifacts** (*Artefakty*) i kliknij **`przewodnik-pdf`** (pobierze się archiwum `.zip` zawierające `przewodnik.pdf`).
+   > **Uwaga o logowaniu:** W zależności od platformy (np. na GitHubie oraz niektórych konfiguracjach Forgejo) pobranie artefaktu z zakładki *Actions* wymaga zalogowania się na konto. Jako osoba niezalogowana **nie możesz też ręcznie uruchamiać** potoków na repozytorium prowadzącego — służy ono wyłącznie do pobrania (`git clone`).
+
+### Jak pracować z zadaniami?
+1. **Sklonuj repozytorium** na swój komputer i utwórz **własne** repozytorium zdalne na wybranej platformie (np. **GitHub**, **Codeberg / Forgejo**, **GitLab** lub **Bitbucket**). Po wypchnięciu kodu (`git push`) na własne konto możesz już swobodnie uruchamiać swoje potoki CI.
+2. **Przeczytaj przewodnik** (`przewodnik.pdf` z artefaktu lub kompilacja lokalna, jeśli masz TeX Live: `cd przewodnik && latexmk -pdf -interaction=nonstopmode przewodnik.tex`).
+3. **Wykonuj zadania po kolei (`zadania/zadanie_01.md` – `zadanie_10.md`)** we własnym repozytorium. Najpierw przestudiuj odpowiedni rozdział przewodnika — tam znajdziesz teorię i wzorce konfiguracji.
+4. **Uzupełnij sprawozdanie** w `szablon_sprawozdania/main.tex` i wyślij zmiany (`git push`). Sprawdź, czy potok CI na Twoim serwerze zapalił się na zielono i wygenerował artefakt `sprawozdanie-pdf`.
 
 ---
 
