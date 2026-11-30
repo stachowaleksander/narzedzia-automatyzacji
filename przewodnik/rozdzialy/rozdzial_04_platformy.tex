@@ -1,0 +1,169 @@
+\chapter{Przegląd najpopularniejszych platform CI/CD}
+
+W świecie rzeczywistym rzadko mamy wpływ na to, z jakiej platformy korzysta firma lub zespół. Znając mechanizmy jednej z nich, z łatwością odnajdziesz się na pozostałych --- różni się głównie składnia plików konfiguracyjnych. Poniżej zebrano konkretne, gotowe do adaptacji przykłady dla siedmiu najpopularniejszych ekosystemów.
+
+\section{GitHub Actions}
+
+Najpopularniejsza obecnie platforma chmurowa. Konfiguracja leży w katalogu \texttt{.github/workflows/*.yml}. Ogromną siłą jest bogaty rynek gotowych akcji (\texttt{uses: ...}).
+
+\begin{lstlisting}[caption={Przykład \texttt{.github/workflows/ci.yml}: testy Pythona oraz kompilacja \LaTeX{}}]
+name: CI i dokumentacja
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install -r projekty_startowe/py_walidator/requirements.txt
+          pytest projekty_startowe/py_walidator
+
+  build-pdf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: xu-cheng/latex-action@v3
+        with:
+          root_file: szablon_sprawozdania/main.tex
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sprawozdanie-pdf
+          path: szablon_sprawozdania/main.pdf
+\end{lstlisting}
+
+\section{Forgejo / Codeberg Actions (oraz Gitea Actions)}
+
+\textbf{Forgejo} (na którym bazuje m.in. popularny serwis \textbf{Codeberg}) oraz jego protoplasta \textbf{Gitea} oferują mechanizm \textit{Actions} zaprojektowany tak, aby był niemal w pełni kompatybilny z GitHub Actions.
+\begin{itemize}[leftmargin=1.5cm]
+    \item Pliki mogą znajdować się w \texttt{.forgejo/workflows/} lub \texttt{.github/workflows/} (Forgejo odczytuje oba katalogi).
+    \item Akcje takie jak \texttt{actions/checkout@v4} czy \texttt{actions/upload-artifact@v4} działają analogicznie, o ile runner ma włączoną obsługę artefaktów i dostęp do sieci.
+    \item \textbf{Różnica praktyczna:} na prywatnych serwerach Forgejo często uruchamia się własne, lekkie runnery kontenerowe (\texttt{forgejo-runner}), dlatego warto dokładnie wskazywać obrazy bazowe lub instalować zależności wprost w krokach \texttt{run:}.
+\end{itemize}
+
+\section{GitLab CI/CD}
+
+\textbf{GitLab} to kompletna platforma DevOps, bardzo popularna zarówno w chmurze, jak i w instalacjach firmowych (\textit{self-hosted}). Cała konfiguracja mieści się w pojedynczym pliku \texttt{.gitlab-ci.yml} w katalogu głównym.
+
+\begin{lstlisting}[caption={Przykład \texttt{.gitlab-ci.yml}: etapy testowania i kompilacji \LaTeX{}}]
+stages:
+  - test
+  - docs
+
+test_app:
+  stage: test
+  image: python:3.12-slim
+  script:
+    - pip install -r projekty_startowe/py_walidator/requirements.txt
+    - pytest projekty_startowe/py_walidator
+
+compile_latex:
+  stage: docs
+  image: texlive/texlive:latest
+  script:
+    - cd szablon_sprawozdania
+    - latexmk -pdf -interaction=nonstopmode main.tex
+  artifacts:
+    paths:
+      - szablon_sprawozdania/main.pdf
+    expire_in: 14 days
+\end{lstlisting}
+
+\section{Bitbucket Pipelines}
+
+Rozwiązanie firmy Atlassian (ściśle zintegrowane z Jirą). Konfiguracja znajduje się w pliku \texttt{bitbucket-pipelines.yml}. Domyślnie każdy krok (\texttt{step}) uruchamia się we wskazanym kontenerze Docker.
+
+\begin{lstlisting}[caption={Przykład \texttt{bitbucket-pipelines.yml} z pamięcią podręczną i artefaktem}]
+image: python:3.12
+
+pipelines:
+  default:
+    - step:
+        name: Testy jednostkowe
+        caches:
+          - pip
+        script:
+          - pip install -r projekty_startowe/py_walidator/requirements.txt
+          - pytest projekty_startowe/py_walidator
+    - step:
+        name: Kompilacja PDF
+        image: texlive/texlive:latest
+        script:
+          - cd szablon_sprawozdania && latexmk -pdf main.tex
+        artifacts:
+          - szablon_sprawozdania/main.pdf
+\end{lstlisting}
+
+\section{Woodpecker CI}
+
+\textbf{Woodpecker CI} to lekki, otwartoźródłowy serwer CI wywodzący się z Drone CI, niezwykle popularny w połączeniu z Codebergiem i Forgejo. Każdy krok jest osobnym kontenerem współdzielącym katalog roboczy.
+
+\begin{lstlisting}[caption={Przykład \texttt{.woodpecker.yml}}]
+when:
+  - event: push
+    branch: main
+
+steps:
+  - name: test
+    image: python:3.12-slim
+    commands:
+      - pip install -r projekty_startowe/py_walidator/requirements.txt
+      - pytest projekty_startowe/py_walidator
+
+  - name: build-c
+    image: gcc:13
+    commands:
+      - make -C projekty_startowe/c_kalkulator all test
+\end{lstlisting}
+
+\section{Jenkins}
+
+\textbf{Jenkins} to weteran automatyzacji, nadal wszechobecny w dużych przedsiębiorstwach i projektach legacy. Nowoczesne konfiguracje zapisuje się jako kod w pliku \texttt{Jenkinsfile} (składnia \textit{Declarative Pipeline} oparta na języku Groovy).
+
+\begin{lstlisting}[caption={Przykład \texttt{Jenkinsfile} (Declarative Pipeline)}]
+pipeline {
+    agent any
+    stages {
+        stage('Build') {
+            steps {
+                sh 'make -C projekty_startowe/c_kalkulator all'
+            }
+        }
+        stage('Test') {
+            steps {
+                sh 'make -C projekty_startowe/c_kalkulator test'
+            }
+        }
+    }
+    post {
+        always {
+            archiveArtifacts artifacts: 'projekty_startowe/c_kalkulator/kalkulator',
+                             allowEmptyArchive: true
+        }
+    }
+}
+\end{lstlisting}
+
+\section{Cloudflare (Pages i Workers Builds)}
+
+\textbf{Cloudflare} nie jest klasycznym serwerem ogólnego CI, lecz potężną platformą chmurową do automatycznego budowania i wdrażania stron statycznych oraz aplikacji brzegowych (\textit{Edge}). Po podpięciu repozytorium GitHub/GitLab każdy \texttt{push} automatycznie buduje projekt i publikuje go w globalnej sieci CDN, a dla każdego Pull Requesta tworzy osobny adres podglądu (\textit{Preview URL}).
+
+\begin{lstlisting}[caption={Konfiguracja \texttt{wrangler.toml} dla Cloudflare Workers / Pages}]
+name = "moje-sprawozdanie-ci"
+compatibility_date = "2026-01-01"
+
+[assets]
+directory = "./public"
+\end{lstlisting}
+
+\begin{wskazowka}[GitHub Actions + Cloudflare]
+Częstym wzorcem jest kompilacja dokumentacji lub strony statycznej w GitHub Actions (np. wygenerowanie PDF lub strony HTML z Markdowna), a następnie automatyczne wdrożenie katalogu wynikowego na Cloudflare Pages za pomocą akcji \texttt{cloudflare/wrangler-action}.
+\end{wskazowka}

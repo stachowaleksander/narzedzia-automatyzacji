@@ -1,0 +1,58 @@
+\chapter{Kontrola wersji jako fundament automatyzacji}
+
+Automatyzacja oprogramowania nie zaczyna się na serwerze CI/CD --- zaczyna się w chwili, gdy kod trafia pod kontrolę systemu \textbf{Git}. Nowoczesne narzędzia budujące i wdrożeniowe reagują na zdarzenia w repozytorium: wypchnięcie gałęzi (\texttt{push}), otwarcie żądania scalenia (\texttt{Pull Request} / \texttt{Merge Request}) czy nadanie etykiety wersji (\texttt{tag}). Jeśli historia repozytorium jest chaotyczna, automatyzacja również staje się krucha.
+
+\section{Przepływ pracy i higiena repozytorium}
+
+W praktyce inżynierskiej rzadko pracuje się bezpośrednio na głównej gałęzi (\texttt{main}). Standardem jest tworzenie krótkich gałęzi tematycznych (\textit{feature branches}):
+
+\begin{lstlisting}[language=bash, caption={Praca na gałęzi tematycznej i porządkowanie historii}]
+# Utworzenie i przełączenie na nową gałąź
+git switch -c feature/walidacja-hasla
+
+# Praca i zapis zmian (Conventional Commits)
+git add src/validator.py
+git commit -m "feat(validator): dodanie sprawdzania długości hasła"
+
+# Aktualizacja gałęzi względem aktualnego main (liniowa historia)
+git fetch origin
+git rebase origin/main
+\end{lstlisting}
+
+\subsection{Conventional Commits i wersjonowanie semantyczne (SemVer)}
+
+Ustandaryzowane opisy zmian pozwalają maszynom automatycznie generować listy zmian (\texttt{CHANGELOG.md}) oraz podbijać numery wersji:
+\begin{itemize}[leftmargin=1.5cm]
+    \item \texttt{feat: ...} --- nowa funkcjonalność (podbija wersję \textsc{minor}: \texttt{1.2.0} $\rightarrow$ \texttt{1.3.0}),
+    \item \texttt{fix: ...} --- poprawka błędu (podbija wersję \textsc{patch}: \texttt{1.2.0} $\rightarrow$ \texttt{1.2.1}),
+    \item \texttt{ci: ...} / \texttt{build: ...} --- zmiany w potokach CI/CD lub skryptach budujących,
+    \item \texttt{docs: ...} --- zmiany wyłącznie w dokumentacji (często pomijane w ciężkich testach).
+\end{itemize}
+
+\begin{wskazowka}[Tagi jako wyzwalacze wydań]
+Tag \texttt{v1.0.0} utworzony poleceniem \texttt{git tag -a v1.0.0 -m "Wydanie 1.0.0"} i wysłany przez \texttt{git push origin v1.0.0} jest najpopularniejszym sygnałem dla serwera CI/CD do zbudowania paczki produkcyjnej i opublikowania jej w sekcji \textit{Releases}.
+\end{wskazowka}
+
+\section{Plik \texttt{.gitignore} i ochrona przed śmieciami}
+
+Do repozytorium trafiają wyłącznie \textbf{źródła}, a nie produkty budowania (\texttt{*.o}, \texttt{*.pdf}, \texttt{node\_modules/}, \texttt{.venv/}) ani tym bardziej klucze prywatne i pliki \texttt{.env}. Zasada jest prosta: jeśli plik można wygenerować jednym poleceniem z kodów źródłowych, nie powinien leżeć w Gicie.
+
+\section{Lokalne haki Gita (\texttt{Git Hooks})}
+
+Zanim kod w ogóle opuści komputer programisty, Git potrafi automatycznie uruchomić lokalny skrypt. Haki znajdują się w ukrytym katalogu \texttt{.git/hooks/} (nie są domyślnie wersjonowane, dlatego w projektach często trzyma się je w katalogu np. \texttt{scripts/hooks/} i kopiuje lub konfiguruje przez \texttt{git config core.hooksPath}).
+
+\begin{lstlisting}[language=bash, caption={Przykład prostego haka \texttt{commit-msg} wymuszającego prefiks}]
+#!/usr/bin/env bash
+MSG_FILE="$1"
+FIRST_LINE=$(head -n 1 "$MSG_FILE")
+
+if ! echo "$FIRST_LINE" | grep -qE "^(feat|fix|docs|ci|build|chore)(\(.+\))?: .+"; then
+  echo "BŁĄD: Komunikat commita nie spełnia konwencji Conventional Commits!"
+  echo "Przykład: feat(ci): dodanie kompilacji LaTeX"
+  exit 1
+fi
+\end{lstlisting}
+
+\begin{uwaga}[Prawa wykonywania]
+Aby Git uruchomił dowolny plik w \texttt{.git/hooks/}, skrypt musi mieć nadane prawo wykonywania (\texttt{chmod +x .git/hooks/commit-msg}) oraz poprawną linię shebang (\texttt{\#!/usr/bin/env bash}) na samym początku.
+\end{uwaga}

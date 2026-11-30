@@ -1,0 +1,52 @@
+\chapter{Jakość, bezpieczeństwo i automatyczne wydania}
+
+Działający potok CI to dopiero połowa sukcesu. Profesjonalna automatyzacja dba także o bezpieczeństwo repozytorium oraz o to, by gotowe oprogramowanie trafiało do odbiorców w sposób powtarzalny i weryfikowalny.
+
+\section{Bezpieczeństwo w potokach CI/CD}
+
+\begin{itemize}[leftmargin=1.5cm]
+    \item \textbf{Nigdy nie zapisuj sekretów w repozytorium:} hasła, tokeny API i klucze SSH trafiają wyłącznie do magazynu sekretów platformy (\textit{Settings $\rightarrow$ Secrets}) i są wstrzykiwane jako zmienne środowiskowe (np. \texttt{\$\{\{ secrets.API\_TOKEN \}\}}).
+    \item \textbf{Skanowanie kodu i zależności:} narzędzia takie jak \texttt{gitleaks} (wykrywanie przypadkowo wrzuconych kluczy) czy \texttt{pip-audit} / \texttt{npm audit} warto uruchamiać automatycznie przy każdym Pull Requeście.
+    \item \textbf{Zasada najmniejszych uprawnień:} w GitHub Actions warto jawnie ograniczać uprawnienia tokena \texttt{GITHUB\_TOKEN} (sekcja \texttt{permissions: contents: read}).
+\end{itemize}
+
+\section{Automatyczne wydania (\textit{Releases}) i sumy kontrolne}
+
+Gdy projekt osiąga gotowość do publikacji, nie pakujemy plików ręcznie na pulpicie. Nadanie tagu \texttt{v1.0.0} uruchamia potok wydawniczy, który:
+\begin{enumerate}[leftmargin=1.5cm]
+    \item Kompiluje program oraz dokumentację (PDF).
+    \item Generuje sumę kontrolną \texttt{SHA256}, dzięki której użytkownik może potwierdzić autentyczność pobranego pliku:
+\end{enumerate}
+
+\begin{lstlisting}[language=bash, caption={Generowanie sum kontrolnych dla paczki wydawniczej}]
+sha256sum kalkulator.tar.gz main.pdf > SHA256SUMS.txt
+\end{lstlisting}
+
+\begin{enumerate}[leftmargin=1.5cm, start=3]
+    \item Tworzy obiekt \textit{Release} na platformie (np. przez \texttt{softprops/action-gh-release@v2} na GitHubie lub API Forgejo/GitLaba) i dołącza gotowe pliki.
+\end{enumerate}
+
+\section{Mapa przewodnika do zadań praktycznych}
+
+Poniższa tabela ułatwi Ci nawigację między lekturą przewodnika a realizacją 10 zadań z katalogu \texttt{zadania/}:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Zadanie} & \textbf{Temat przewodni} & \textbf{Rozdział} \\
+\midrule
+Zadanie 01 & Gałęzie Git, \texttt{rebase}, tag SemVer, \texttt{.gitignore} & Rozdział 1 \\
+Zadanie 02 & Lokalny Git Hook (\texttt{commit-msg} / \texttt{pre-commit}) & Rozdział 1 \\
+Zadanie 03 & Automatyzacja budowania z \texttt{Makefile} (projekt C) & Rozdział 2 \\
+Zadanie 04 & Linter (\texttt{ruff}) i testy (\texttt{pytest}) w skrypcie & Rozdział 2 \\
+Zadanie 05 & Pierwszy potok CI (GitHub / Forgejo Actions) & Rozdział 3 i 4 \\
+Zadanie 06 & Kompilacja \LaTeX{} na serwerze i artefakt PDF & Rozdział 3 i 4 \\
+Zadanie 07 & Macierz budowania (\textit{Matrix}) i \textit{Cache} & Rozdział 3 i 4 \\
+Zadanie 08 & Wieloetapowy \texttt{Dockerfile} w potoku CI & Rozdział 2 i 4 \\
+Zadanie 09 & Automatyczne wydanie (\textit{Release}) z tagu + SHA256 & Rozdział 1 i 5 \\
+Zadanie 10 & Konfiguracja drugiej platformy (GitLab / Woodpecker / itp.) & Rozdział 4 \\
+\bottomrule
+\end{tabular}
+\caption{Powiązanie zadań z materiałem przewodnika}
+\end{table}

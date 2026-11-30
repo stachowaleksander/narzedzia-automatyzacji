@@ -1,0 +1,74 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{polski}
+\usepackage{tgheros}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{geometry}
+\geometry{a4paper, margin=2.2cm}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{listings}
+
+\definecolor{meritodark}{RGB}{20, 30, 80}
+\definecolor{backcolour}{rgb}{0.96, 0.97, 0.98}
+
+\lstset{
+    basicstyle=\ttfamily\footnotesize,
+    backgroundcolor=\color{backcolour},
+    breaklines=true,
+    frame=single,
+    rulecolor=\color{black!15}
+}
+
+\title{\color{meritodark}\textbf{Sprawozdanie z realizacji zadań}\\
+\large Narzędzia do budowy automatyzacji oprogramowania}
+\author{Imię i Nazwisko: \textbf{[UZUPEŁNIJ]} \quad|\quad Nr albumu: \textbf{[UZUPEŁNIJ]}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section*{Informacje o środowisku i repozytorium}
+\begin{itemize}
+    \item \textbf{Adres repozytorium:} \url{https://github.com/uzytkownik/moje-repo}
+    \item \textbf{Wykorzystana platforma główna:} GitHub Actions / Forgejo Actions / GitLab
+    \item \textbf{Druga platforma (Zadanie 10):} [np. GitLab CI / Woodpecker CI / Cloudflare]
+\end{itemize}
+
+\section{Podsumowanie wykonanych zadań}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}clp{7cm}@{}}
+\toprule
+\textbf{Nr} & \textbf{Status} & \textbf{Krótki opis / link do commita lub pliku} \\
+\midrule
+01 & [DO ZROBIENIA] & Gałęzie Git, rebase, tag \texttt{v1.0.0} \\
+02 & [DO ZROBIENIA] & Lokalny hook \texttt{commit-msg} / \texttt{pre-commit} \\
+03 & [DO ZROBIENIA] & \texttt{Makefile} dla projektu C \\
+04 & [DO ZROBIENIA] & Skrypt testów i lintera (\texttt{pytest} + \texttt{ruff}) \\
+05 & [DO ZROBIENIA] & Potok CI uruchamiający testy po \texttt{push} \\
+06 & [DO ZROBIENIA] & Kompilacja niniejszego PDF-a w CI jako artefakt \\
+07 & [DO ZROBIENIA] & Macierz budowania i cache zależności \\
+08 & [DO ZROBIENIA] & Wieloetapowy \texttt{Dockerfile} w CI \\
+09 & [DO ZROBIENIA] & Automatyczne wydanie (\textit{Release}) z tagu + SHA256 \\
+10 & [DO ZROBIENIA] & Konfiguracja drugiej platformy CI/CD \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Opis realizacji i wnioski}
+
+\subsection*{Zadanie 01--04 (Git i budowanie lokalne)}
+\textit{Opisz krótko napotkane problemy, użyte polecenia oraz sposób weryfikacji lokalnej.}
+
+\subsection*{Zadanie 05--09 (Potoki CI/CD, artefakty, Docker, Release)}
+\textit{Opisz strukturę swoich plików workflow, sposób konfiguracji cache i wydań.}
+
+\subsection*{Zadanie 10 (Porównanie z drugą platformą)}
+\textit{Opisz różnice między platformą główną a wybraną drugą platformą (np. GitHub Actions vs GitLab CI / Woodpecker / Cloudflare).}
+
+\end{document}

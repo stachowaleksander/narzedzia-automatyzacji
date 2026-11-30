@@ -1,0 +1,46 @@
+# Pliki tymczasowe LaTeX
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+*.nav
+*.snm
+*.vrb
+
+# Wygenerowane dokumenty PDF (kompilowane lokalnie lub w CI jako artefakt)
+*.pdf
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# C / C++ / Build
+*.o
+*.so
+*.a
+build/
+dist/
+projekty_startowe/c_kalkulator/kalkulator
+
+# Środowisko i sekrety
+.env
+.env.*
+*.secret
+*.key
+
+# Systemowe i edytory
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,55 @@
+name: Kompilacja LaTeX (PDF)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "przewodnik/**"
+      - "szablon_sprawozdania/**"
+      - "Makefile"
+      - ".github/workflows/build-latex.yml"
+  pull_request:
+    branches: [ main ]
+    paths:
+      - "przewodnik/**"
+      - "szablon_sprawozdania/**"
+  workflow_dispatch:
+
+jobs:
+  build-latex:
+    name: Budowanie dokumentów PDF
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pobranie repozytorium
+        uses: actions/checkout@v4
+
+      - name: Instalacja pakietów TeX Live
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            latexmk \
+            texlive-latex-base \
+            texlive-latex-recommended \
+            texlive-latex-extra \
+            texlive-fonts-recommended \
+            texlive-lang-polish \
+            tex-gyre
+
+      - name: Kompilacja przewodnika i szablonu sprawozdania
+        run: |
+          make guide
+          make report
+
+      - name: Publikacja artefaktu — Przewodnik (PDF)
+        uses: actions/upload-artifact@v4
+        with:
+          name: przewodnik-pdf
+          path: przewodnik/przewodnik.pdf
+          retention-days: 30
+
+      - name: Publikacja artefaktu — Sprawozdanie (PDF)
+        uses: actions/upload-artifact@v4
+        with:
+          name: sprawozdanie-pdf
+          path: szablon_sprawozdania/main.pdf
+          retention-days: 30

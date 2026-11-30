@@ -1,0 +1,45 @@
+\chapter{Anatomia potoków CI/CD}
+
+\textbf{Continuous Integration (CI)} to praktyka automatycznego budowania i testowania kodu przy każdej zmianie trafiającej do repozytorium. \textbf{Continuous Delivery / Deployment (CD)} idzie krok dalej: pakuje zweryfikowaną wersję, generuje artefakty i wdraża ją na serwer testowy lub produkcyjny.
+
+\section{Wspólne pojęcia wszystkich platform}
+
+Choć każda platforma używa nieco innych nazw w plikach YAML (lub Groovy), ich model działania jest niemal identyczny:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Pojęcie} & \textbf{Znaczenie w praktyce} \\
+\midrule
+\textbf{Trigger / Event} & Zdarzenie uruchamiające potok (np. \texttt{push}, \texttt{pull\_request}, \texttt{tag}, \texttt{cron}). \\
+\textbf{Runner / Agent} & Maszyna wirtualna lub kontener wykonujący polecenia potoku. \\
+\textbf{Job / Stage} & Logiczny etap pracy (np. \texttt{lint}, \texttt{test}, \texttt{build}, \texttt{deploy}). \\
+\textbf{Step} & Pojedyncza komenda powłoki lub gotowa akcja z katalogu wtyczek. \\
+\textbf{Cache} & Pamięć podręczna między uruchomieniami (np. pobrane paczki \texttt{pip}/\texttt{npm}). \\
+\textbf{Artifact} & Plik wynikowy zachowany po zakończeniu pracy (np. \texttt{.pdf}, binarka, logi). \\
+\textbf{Secret} & Zaszyfrowana zmienna środowiskowa (klucz API, token), nigdy w kodzie! \\
+\bottomrule
+\end{tabular}
+\caption{Uniwersalny słownik pojęć CI/CD}
+\end{table}
+
+\section{Kompilacja \LaTeX{} na serwerze i pobieranie artefaktu}
+
+Dokumentacja techniczna, raporty czy prace zaliczeniowe pisane w systemie \LaTeX{} idealnie nadają się do traktowania jak kod (\textit{Docs-as-Code}). Zamiast przesyłać ciężkie pliki PDF w repozytorium Git (co psuje historię różnic), przechowujemy wyłącznie lekkie pliki tekstowe \texttt{.tex}, a kompilację zlecamy serwerowi CI.
+
+Po zakończeniu kompilacji krok publikacji artefaktu (np. \texttt{actions/upload-artifact}) udostępnia gotowy plik \texttt{.pdf} bezpośrednio w interfejsie WWW platformy --- zarówno prowadzący, jak i autor może go pobrać jednym kliknięciem bez lokalnej instalacji pakietu TeX Live.
+
+\section{Macierze budowania (\textit{Matrix Builds})}
+
+Jedną z największych zalet serwerów CI jest równoległe testowanie kodu w wielu konfiguracjach jednocześnie. Zamiast pisać trzy osobne definicje zadań dla Pythona 3.10, 3.11 i 3.12, definiujemy jedną \textbf{macierz}:
+
+\begin{lstlisting}[caption={Fragment macierzy budowania w YAML}]
+strategy:
+  fail-fast: false
+  matrix:
+    python-version: ["3.11", "3.12", "3.13"]
+    os: [ubuntu-latest]
+\end{lstlisting}
+
+Parametr \texttt{fail-fast: false} sprawia, że błąd na jednej wersji nie przerywa testów na pozostałych --- od razu widać pełny obraz kompatybilności.

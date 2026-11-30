@@ -1,0 +1,73 @@
+\chapter{Narzędzia budowania lokalnego}
+
+Zanim zlecimy serwerowi CI/CD kompilację programu, uruchomienie testów czy złożenie dokumentu PDF, cały proces musi dać się powtarzalnie wykonać \textbf{jednym poleceniem} lokalnie. Jeśli budowanie wymaga ręcznego przeklikiwania pięciu okienek, potok na serwerze również będzie trudny w utrzymaniu.
+
+\section{GNU Make --- klasyk, który nie starzeje się}
+
+Narzędzie \texttt{make} czyta plik \texttt{Makefile} i wykonuje reguły według zależności czasowych plików. Choć powstało z myślą o języku C, dziś służy jako uniwersalny ,,interfejs'' projektu --- niezależnie od tego, czy pod spodem działa Python, Go, Node.js czy \LaTeX.
+
+\begin{lstlisting}[language=make, caption={Uniwersalny \texttt{Makefile} dla projektu w C z celami pomocniczymi}]
+CC      := gcc
+CFLAGS  := -Wall -Wextra -O2
+TARGET  := kalkulator
+SRCS    := main.c math_utils.c
+
+.PHONY: all test clean package
+
+all: $(TARGET)
+
+$(TARGET): $(SRCS)
+	$(CC) $(CFLAGS) -o $@ $^
+
+test: $(TARGET)
+	./$(TARGET) 2 3 | grep -q "5"
+
+package: $(TARGET)
+	tar -czf $(TARGET).tar.gz $(TARGET)
+
+clean:
+	rm -f $(TARGET) $(TARGET).tar.gz *.o
+\end{lstlisting}
+
+\begin{uwaga}[Tabulatory w \texttt{Makefile}]
+Wcięcia pod regułami w pliku \texttt{Makefile} \textbf{muszą} być znakami tabulacji (\texttt{TAB}), a nie spacjami. To najczęstszy błąd początkujących (\texttt{missing separator}).
+\end{uwaga}
+
+\section{Automatyzacja w Pythonie: środowiska, testy i lintery}
+
+W projektach skryptowych i backendowych nie kompilujemy kodu do pliku binarnego, lecz automatyzujemy weryfikację jakości:
+\begin{itemize}[leftmargin=1.5cm]
+    \item \textbf{Środowisko izolowane (\texttt{venv}):} oddziela zależności projektu od systemu operacyjnego.
+    \item \textbf{Linter / Formatter (\texttt{ruff}, \texttt{flake8}):} wyłapuje błędy składni, nieużywane zmienne i niespójne formatowanie w ułamku sekundy.
+    \item \textbf{Testy jednostkowe (\texttt{pytest}):} weryfikują logikę biznesową po każdej zmianie.
+\end{itemize}
+
+\begin{lstlisting}[language=bash, caption={Lokalny skrypt weryfikujący jakość kodu przed wysłaniem}]
+#!/usr/bin/env bash
+set -euo pipefail
+
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -q -r requirements.txt
+
+ruff check .
+pytest -v
+\end{lstlisting}
+
+\section{Konteneryzacja budowania (Docker)}
+
+Częstym problemem w pracy zespołowej jest klasyczne ,,u mnie działa''. Kontener Docker zamyka kompilator, biblioteki oraz narzędzia w jednym, niezmiennym obrazie. Szczególnie użyteczne w automatyzacji są \textbf{obrazy wieloetapowe} (\textit{multi-stage builds}): pierwszy etap kompiluje aplikację (ciężki obraz z kompilatorem), a drugi kopiuje wyłącznie gotowy plik wykonywalny do lekkiego obrazu uruchomieniowego.
+
+\begin{lstlisting}[language=bash, caption={Wieloetapowy \texttt{Dockerfile} dla aplikacji C}]
+# Etap 1: Środowisko budowania
+FROM gcc:13-bookworm AS builder
+WORKDIR /src
+COPY . .
+RUN make all
+
+# Etap 2: Lekki obraz uruchomieniowy
+FROM debian:bookworm-slim
+WORKDIR /app
+COPY --from=builder /src/kalkulator /app/kalkulator
+ENTRYPOINT ["/app/kalkulator"]
+\end{lstlisting}

@@ -1,0 +1,138 @@
+\documentclass[11pt,a4paper,oneside]{book}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{polski}
+\usepackage{microtype}
+
+\usepackage{tgcursor}
+\usepackage{tgheros}
+\renewcommand{\familydefault}{\sfdefault}
+
+\usepackage{setspace}
+\onehalfspacing
+
+\usepackage{geometry}
+\geometry{a4paper, margin=2.3cm}
+
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{fancyhdr}
+
+% Paleta kolorystyczna Uniwersytetu WSB Merito
+\definecolor{meritodark}{RGB}{20, 30, 80}
+\definecolor{meritoblue}{RGB}{0, 110, 250}
+\definecolor{darkslate}{RGB}{35, 45, 55}
+\definecolor{codegray}{rgb}{0.48, 0.48, 0.52}
+\definecolor{backcolour}{rgb}{0.96, 0.97, 0.98}
+\definecolor{tipbg}{RGB}{240, 246, 255}
+\definecolor{warnbg}{RGB}{255, 248, 238}
+
+% Styl bloków kodu z obsługą polskich znaków
+\lstdefinestyle{meritocode}{
+    inputencoding=utf8,
+    extendedchars=true,
+    literate={ą}{{\k{a}}}1 {ć}{{\'c}}1 {ę}{{\k{e}}}1 {ł}{{\l{}}}1
+             {ń}{{\'n}}1 {ó}{{\'o}}1 {ś}{{\'s}}1 {ź}{{\'z}}1 {ż}{{\.z}}1
+             {Ą}{{\k{A}}}1 {Ć}{{\'C}}1 {Ę}{{\k{E}}}1 {Ł}{{\L{}}}1
+             {Ń}{{\'N}}1 {Ó}{{\'O}}1 {Ś}{{\'S}}1 {Ź}{{\'Z}}1 {Ż}{{\.Z}}1,
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegray}\itshape,
+    keywordstyle=\color{meritodark}\bfseries,
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{teal},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=6pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2,
+    frame=single,
+    rulecolor=\color{black!12}
+}
+\lstset{style=meritocode}
+
+% Definicja ramki na wskazówki i ostrzeżenia
+\newtcolorbox{wskazowka}[1][Wskazówka praktyczna]{
+    colback=tipbg,
+    colframe=meritoblue,
+    fonttitle=\bfseries,
+    title=#1,
+    boxrule=0.8pt,
+    arc=3pt
+}
+
+\newtcolorbox{uwaga}[1][Warto zapamiętać]{
+    colback=warnbg,
+    colframe=orange!80!black,
+    fonttitle=\bfseries,
+    title=#1,
+    boxrule=0.8pt,
+    arc=3pt
+}
+
+% Formatowanie rozdziałów
+\titleformat{\chapter}[display]
+  {\normalfont\huge\bfseries\color{meritodark}}
+  {\chaptertitlename\ \thechapter}{12pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{-10pt}{20pt}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{meritodark}}{\thesection}{1em}{}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{darkslate}}{\thesubsection}{1em}{}
+
+% Nagłówki i stopki
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{codegray}Narzędzia do budowy automatyzacji oprogramowania}
+\fancyhead[R]{\small\color{codegray}\leftmark}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\begin{document}
+
+% Strona tytułowa
+\begin{titlepage}
+    \centering
+    \vspace*{1.5cm}
+    {\large\bfseries\color{meritoblue} UNIWERSYTET WSB MERITO WE WROCŁAWIU\par}
+    \vspace{0.4cm}
+    {\small\color{codegray} MATERIAŁY DYDAKTYCZNE --- TRYB PRACY WŁASNEJ\par}
+    \vspace{2.5cm}
+    {\Huge\bfseries\color{meritodark} Narzędzia do budowy\\automatyzacji oprogramowania\par}
+    \vspace{0.8cm}
+    {\Large\color{darkslate} Przewodnik po przedmiocie z przykładami praktycznymi\par}
+    \vspace{1.5cm}
+    \begin{tcolorbox}[colback=backcolour, colframe=meritodark, width=0.88\textwidth, arc=4pt]
+        \centering\small
+        Od kontroli wersji i lokalnego budowania (\texttt{Git}, \texttt{Make}, \texttt{Docker})\\
+        po nowoczesne potoki CI/CD i artefakty w popularnych platformach:\\
+        \textbf{GitHub, Forgejo/Codeberg, GitLab, Bitbucket, Woodpecker, Jenkins, Cloudflare}.
+    \end{tcolorbox}
+    \vfill
+    {\large\textbf{Prowadzący:} Przemysław Żarnecki\par}
+    \vspace{0.3cm}
+    {\small Rok akademicki 2026/2027\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\input{rozdzialy/rozdzial_01_git}
+\input{rozdzialy/rozdzial_02_build}
+\input{rozdzialy/rozdzial_03_cicd_podstawy}
+\input{rozdzialy/rozdzial_04_platformy}
+\input{rozdzialy/rozdzial_05_jakosc_cd}
+
+\end{document}
