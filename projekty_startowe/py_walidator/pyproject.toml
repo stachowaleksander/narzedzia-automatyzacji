@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "py-walidator"
+version = "0.1.0"
+description = "Prosty walidator hasel do cwiczen z automatyzacji"
+requires-python = ">=3.11"
+
+[project.scripts]
+py-walidator = "py_walidator.validator:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
