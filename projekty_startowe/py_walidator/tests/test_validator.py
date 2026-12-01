@@ -2,7 +2,7 @@ from py_walidator.validator import is_valid_password
 
 
 def test_valid_password():
-    assert is_valid_password("Merito2026") is True
+    assert is_valid_password("Merito2026!") is True
 
 
 def test_too_short():
@@ -15,3 +15,7 @@ def test_missing_digit():
 
 def test_missing_uppercase():
     assert is_valid_password("malelitery123") is False
+
+    
+def test_missing_special_char():
+    assert is_valid_password("Merito2026") is False

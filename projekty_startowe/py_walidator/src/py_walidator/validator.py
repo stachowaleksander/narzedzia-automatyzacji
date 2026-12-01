@@ -7,7 +7,8 @@ def is_valid_password(password: str) -> bool:
         return False
     has_digit = any(ch.isdigit() for ch in password)
     has_upper = any(ch.isupper() for ch in password)
-    return has_digit and has_upper
+    has_special = any(ch in "!@#$%^&*" for ch in password)
+    return has_digit and has_upper and has_special
 
 
 def main() -> int:
