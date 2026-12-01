@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+MSG_FILE="$1"
+FIRST_LINE=$(head -n 1 "$MSG_FILE")
+PATTERN="^(feat|fix|docs|ci|build|chore)(\([a-zA-Z0-9_-]+\))?!?: .+"
+
+if [[ ! "$FIRST_LINE" =~ $PATTERN ]]; then
+  echo "BŁĄD: Niepoprawny format komunikatu commita!" >&2
+  echo "Otrzymano: $FIRST_LINE" >&2
+  echo "Wymagany format: <typ>(opcjonalny-zakres): opis" >&2
+  echo "Dozwolone typy: feat, fix, docs, ci, build, chore" >&2
+  echo "Przykład: fix(hooks): poprawny komunikat" >&2
+  exit 1
+fi
