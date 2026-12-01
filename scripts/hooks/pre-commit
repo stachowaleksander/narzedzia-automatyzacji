@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+MAX_BYTES=$((2 * 1024 * 1024))
+
+while IFS= read -r -d '' file; do
+  if [[ "$(basename "$file")" == .env* ]]; then
+    echo "BŁĄD: Wykryto plik środowiskowy '$file' - nie commituj sekretów!" >&2
+    exit 1
+  fi
+  if [[ -f "$file" ]]; then
+    size=$(wc -c < "$file")
+    if (( size > MAX_BYTES )); then
+      echo "BŁĄD: Plik '$file' przekracza 2 MB ($size bajtów)." >&2
+      exit 1
+    fi
+  fi
+done < <(git diff --cached --name-only -z --diff-filter=ACM)
