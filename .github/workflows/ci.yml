@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-and-test-python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projekty_startowe/py_walidator
+
+    steps:
+      - name: Pobranie repozytorium
+        uses: actions/checkout@v4
+
+      - name: Konfiguracja Pythona 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalacja zależności
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+
+      - name: Linter (ruff)
+        run: ruff check .
+
+      - name: Testy (pytest)
+        run: pytest -v
+
+      - name: Budowanie paczki (.whl i .tar.gz)
+        run: python -m build
