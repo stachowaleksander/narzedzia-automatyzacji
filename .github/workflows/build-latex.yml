@@ -52,20 +52,6 @@ jobs:
       - name: Publikacja artefaktu — Sprawozdanie (PDF)
         uses: actions/upload-artifact@v4
         with:
-          name: sprawozdanie-pdf
+          name: sprawozdanie-103402-pdf
           path: szablon_sprawozdania/main.pdf
           retention-days: 30
-
-      - name: Przygotowanie i publikacja PDF-ów w Wydaniach (latest)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: cp szablon_sprawozdania/main.pdf szablon_sprawozdania/szablon_sprawozdania.pdf
-
-      - name: Publikacja Release (latest)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest
-          name: Aktualne materiały (PDF)
-          files: |
-            przewodnik/przewodnik.pdf
-            szablon_sprawozdania/szablon_sprawozdania.pdf
