@@ -8,6 +8,10 @@ on:
 jobs:
   lint-and-test-python:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
     defaults:
       run:
         working-directory: projekty_startowe/py_walidator
@@ -16,10 +20,12 @@ jobs:
       - name: Pobranie repozytorium
         uses: actions/checkout@v4
 
-      - name: Konfiguracja Pythona 3.12
+      - name: Konfiguracja Pythona ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
+          cache: 'pip'
+          cache-dependency-path: projekty_startowe/py_walidator/requirements.txt
 
       - name: Instalacja zależności
         run: |
