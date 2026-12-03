@@ -41,3 +41,15 @@ jobs:
 
       - name: Budowanie paczki (.whl i .tar.gz)
         run: python -m build
+  docker:
+    needs: lint-and-test-python
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pobranie repozytorium
+        uses: actions/checkout@v4
+
+      - name: Budowanie obrazu Dockera
+        run: docker build -t py-walidator:ci projekty_startowe/py_walidator
+
+      - name: Test uruchomienia kontenera
+        run: docker run --rm py-walidator:ci 'Merito2026!'
