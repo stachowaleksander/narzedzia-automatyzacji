@@ -1,0 +1,51 @@
+name: Automatyczne wydanie (Release)
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pobranie repozytorium
+        uses: actions/checkout@v4
+
+      - name: Konfiguracja Pythona 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Testy i budowanie paczki Pythona
+        run: |
+          pip install -r projekty_startowe/py_walidator/requirements.txt
+          pip install -e projekty_startowe/py_walidator
+          pytest -v projekty_startowe/py_walidator
+          python -m build projekty_startowe/py_walidator --outdir dist
+
+      - name: Instalacja TeX Live i kompilacja PDF
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            latexmk texlive-latex-base texlive-latex-recommended \
+            texlive-latex-extra texlive-fonts-recommended \
+            texlive-lang-polish tex-gyre
+          cd szablon_sprawozdania && latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+
+      - name: Sumy kontrolne SHA256
+        run: |
+          cp szablon_sprawozdania/main.pdf dist/
+          cd dist && sha256sum * > SHA256SUMS.txt
+
+      - name: Publikacja Release na GitHubie
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/main.pdf
+            dist/SHA256SUMS.txt
