@@ -65,7 +65,7 @@
 \begin{tcolorbox}[colback=codebg, colframe=meritodark, arc=3pt]
     \textbf{Student:} Aleksander Stachów \hfill \textbf{Nr albumu:} 103402 \\
     \textbf{Repozytorium:} \url{https://github.com/stachowaleksander/narzedzia-automatyzacji} \\
-    \textbf{Platforma główna:} GitHub Actions \quad|\quad \textbf{Druga platforma (Zad. 10):} [UZUPEŁNIJ]
+    \textbf{Platforma główna:} GitHub Actions \quad|\quad \textbf{Druga platforma (Zad. 10):} GitLab CI/CD
 \end{tcolorbox}
 
 \section{Podsumowanie wykonanych zadań}
@@ -76,16 +76,16 @@
 \toprule
 \textbf{Nr} & \textbf{Status} & \textbf{Krótki opis / ścieżka w repozytorium} \\
 \midrule
-01 & [Zrobione] & Gałęzie Git, rebase, tag \texttt{v0.1.0} \\
-02 & [Zrobione] & Lokalny hook \texttt{commit-msg} / \texttt{pre-commit} \\
-03 & [Zrobione] & Budowanie paczki Pythona (\texttt{pyproject.toml} + \texttt{build}) \\
-04 & [Zrobione] & Skrypt testów i lintera (\texttt{pytest} + \texttt{ruff}) \\
-05 & [Zrobione] & Potok CI uruchamiający testy po \texttt{push} \\
-06 & [Zrobione] & Kompilacja niniejszego PDF-a w CI jako artefakt \\
-07 & [DO ZROBIENIA] & Macierz budowania i cache zależności \\
-08 & [DO ZROBIENIA] & Wieloetapowy \texttt{Dockerfile} dla aplikacji Python w CI \\
-09 & [DO ZROBIENIA] & Automatyczne wydanie (\textit{Release}) z tagu + SHA256 \\
-10 & [DO ZROBIENIA] & Konfiguracja drugiej platformy CI/CD \\
+01 & Zrobione & Gałęzie Git, rebase, tag \texttt{v0.1.0} \\
+02 & Zrobione & Lokalny hook \texttt{commit-msg} / \texttt{pre-commit} \\
+03 & Zrobione & Budowanie paczki Pythona (\texttt{pyproject.toml} + \texttt{build}) \\
+04 & Zrobione & Skrypt testów i lintera (\texttt{pytest} + \texttt{ruff}) \\
+05 & Zrobione & Potok CI uruchamiający testy po \texttt{push} \\
+06 & Zrobione & Kompilacja niniejszego PDF-a w CI jako artefakt \\
+07 & Zrobione & Macierz budowania i cache zależności \\
+08 & Zrobione & Wieloetapowy \texttt{Dockerfile} dla aplikacji Python w CI \\
+09 & Zrobione & Automatyczne wydanie (\textit{Release}) z tagu + SHA256 \\
+10 & Zrobione & Konfiguracja drugiej platformy CI/CD \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -93,12 +93,12 @@
 \section{Opis realizacji i wnioski}
 
 \subsection*{Zadania 01--04 (Git, Hooki i budowanie lokalne)}
-\textit{Opisz krótko napotkane problemy, użyte polecenia oraz sposób weryfikacji lokalnej.}
+Pracę rozpocząłem od sklonowania repozytorium prowadzącego, zmiany nazwy zdalnego \texttt{origin} na \texttt{prowadzacy} i podpięcia własnego repozytorium na GitHubie. Każde zadanie realizowałem na osobnej gałęzi \texttt{feature/...}, z commitami w konwencji Conventional Commits. Zmiany scalałem do \texttt{main} poleceniem \texttt{git merge -{}-ff-only}, a od zadania 05 przez Pull Request z opcją \textit{Rebase and merge}, dzięki czemu historia pozostała liniowa. Hooki \texttt{commit-msg} i \texttt{pre-commit} umieściłem w \texttt{scripts/hooks/} i aktywowałem poleceniem \texttt{git config core.hooksPath scripts/hooks}; ich działanie sprawdziłem, próbując zatwierdzić commit z błędnym opisem oraz plik \texttt{.env}. Na Windowsie napotkałem problem końcówek linii CRLF, które psują skrypty Basha; rozwiązałem go plikiem \texttt{.gitattributes} wymuszającym LF dla skryptów. Przy budowaniu paczki (\texttt{python -m build}) okazało się, że \texttt{setuptools} tworzy katalog \texttt{*.egg-info}, który dopisałem do \texttt{.gitignore}. Skrypt \texttt{check.sh} dostosowałem tak, aby działał zarówno w Git Bash na Windowsie (\texttt{.venv/Scripts}), jak i na Linuksie (\texttt{.venv/bin}); jego skuteczność potwierdziłem, celowo dodając nieużywany import, który \texttt{ruff} wykrył (kod wyjścia 1).
 
 \subsection*{Zadania 05--09 (Potoki CI/CD, artefakty, Docker, Release)}
-\textit{Opisz strukturę swoich plików workflow, sposób konfiguracji cache i wydań.}
+Potok \texttt{.github/workflows/ci.yml} zawiera dwa zadania. \texttt{lint-and-test-python} uruchamia \texttt{ruff}, \texttt{pytest} i budowanie paczki w macierzy Pythona 3.11, 3.12 i 3.13 (\texttt{fail-fast: false}) z pamięcią podręczną \texttt{pip} kluczowaną plikiem \texttt{requirements.txt}; przy ponownym uruchomieniu w logach widoczny jest komunikat \textit{Cache restored}. Zadanie \texttt{docker} (\texttt{needs: lint-and-test-python}) buduje wieloetapowy obraz z pliku \texttt{Dockerfile} i sprawdza uruchomienie kontenera z poprawnym hasłem; umieściłem je w osobnym jobie, aby obraz nie był budowany trzykrotnie przez macierz. W \texttt{build-latex.yml} zmieniłem nazwę artefaktu na \texttt{sprawozdanie-103402-pdf} i usunąłem publikację wydania \texttt{latest}, która służy prowadzącemu do dystrybucji materiałów. Workflow \texttt{release.yml} uruchamia się wyłącznie po wypchnięciu tagu \texttt{v*.*.*}: buduje paczkę, kompiluje niniejsze sprawozdanie, liczy sumy SHA256 i publikuje wydanie z załącznikami (wymaga uprawnienia \texttt{contents: write}).
 
 \subsection*{Zadanie 10 (Porównanie z drugą platformą)}
-\textit{Opisz główne różnice składniowe i architektoniczne między platformą główną a wybraną drugą platformą (np. GitHub Actions vs GitLab CI / Woodpecker / Bitbucket / Jenkins / Cloudflare).}
+Jako drugą platformę wybrałem GitLab CI/CD (plik \texttt{.gitlab-ci.yml}). W GitHub Actions potoki rozkłada się na wiele plików w katalogu \texttt{.github/workflows/}, natomiast GitLab używa jednego pliku w katalogu głównym repozytorium. GitHub opiera się na gotowych akcjach (\texttt{uses: actions/setup-python@v5}), podczas gdy w GitLabie każdy job działa w kontenerze wskazanym przez \texttt{image:}, a kroki to zwykłe polecenia w sekcji \texttt{script:}. Kolejność wykonania GitHub określa zależnościami \texttt{needs:}, a GitLab etapami \texttt{stages:} uruchamianymi po kolei. Macierz opiera się w obu przypadkach na tej samej idei (\texttt{strategy.matrix} kontra \texttt{parallel.matrix}), jednak cache i artefakty są w GitLabie wbudowanymi słowami kluczowymi joba, a w GitHubie realizują je akcje lub ich parametry. Poprawność składni YAML konfiguracji została zweryfikowana lokalnie; potoku nie uruchamiałem na gitlab.com.
 
 \end{document}
