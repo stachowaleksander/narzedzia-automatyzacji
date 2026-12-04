@@ -1,0 +1,43 @@
+# Konfiguracja GitLab CI/CD - odpowiednik ci.yml i build-latex.yml z GitHub Actions
+stages:
+  - test
+  - docs
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+testy-python:
+  stage: test
+  image: python:${PYTHON_VERSION}-slim
+  parallel:
+    matrix:
+      - PYTHON_VERSION: ["3.11", "3.12", "3.13"]
+  cache:
+    key:
+      files:
+        - projekty_startowe/py_walidator/requirements.txt
+    paths:
+      - .cache/pip
+  script:
+    - cd projekty_startowe/py_walidator
+    - pip install -r requirements.txt
+    - pip install -e .
+    - ruff check .
+    - pytest -v
+    - python -m build
+
+sprawozdanie-pdf:
+  stage: docs
+  image: ubuntu:24.04
+  variables:
+    DEBIAN_FRONTEND: noninteractive
+  script:
+    - apt-get update
+    - apt-get install -y --no-install-recommends latexmk texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended texlive-lang-polish tex-gyre
+    - cd szablon_sprawozdania
+    - latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+  artifacts:
+    name: sprawozdanie-103402-pdf
+    paths:
+      - szablon_sprawozdania/main.pdf
+    expire_in: 30 days
